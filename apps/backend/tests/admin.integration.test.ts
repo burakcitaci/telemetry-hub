@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { gzipSync } from 'node:zlib';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
@@ -32,16 +33,22 @@ test('HTTP login, admin CRUD, member authorization, monitor filters and session 
     method, headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}), ...extra },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
-  const login = async (tenantSlug: string, email: string, supplied = password) => {
-    const response = await call('/auth/login', 'POST', { tenantSlug, email, password: supplied });
+  const sessionCookie = (response: Response) => {
     assert.equal(response.status, 201);
     const cookie = response.headers.get('set-cookie')!;
     assert.match(cookie, /HttpOnly/); assert.match(cookie, /Secure/); assert.match(cookie, /SameSite=Lax/);
     return cookie.split(';')[0];
   };
+  const login = async (tenantSlug: string, email: string, supplied = password) =>
+    sessionCookie(await call('/auth/login', 'POST', { tenantSlug, email, password: supplied }));
   try {
     const admin = await login('demo', 'admin@example.com');
-    const other = await login('other', 'admin@example.com');
+    const otherLogin = JSON.stringify({ tenantSlug: 'other', email: 'admin@example.com', password });
+    const other = sessionCookie(await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' },
+      body: new Uint8Array(gzipSync(otherLogin)),
+    }));
     assert.equal((await call('/admin/users')).status, 401);
     assert.equal((await call('/admin/teams', 'POST', { id: 'platform', name: 'Platform' }, admin)).status, 201);
     assert.equal((await call('/admin/teams', 'POST', { id: 'frontend', name: 'Frontend' }, admin)).status, 201);

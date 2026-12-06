@@ -5,6 +5,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { gzipSync } from 'node:zlib';
 import { collectorConfig, environmentFor, root } from './setup.mjs';
 
 const id = randomBytes(6).toString('hex');
@@ -37,15 +38,17 @@ function compose(...args) {
   return result.stdout.trim();
 }
 
-async function request(path, { method = 'GET', body, key } = {}) {
+async function request(path, { method = 'GET', body, key, contentEncoding } = {}) {
   const headers = {};
   if (body) headers['content-type'] = 'application/json';
+  if (contentEncoding) headers['content-encoding'] = contentEncoding;
   if (cookie && !key) headers.cookie = cookie;
   if (key) headers['x-api-key'] = key;
+  const json = body && JSON.stringify(body);
   const response = await fetch(base + path, {
     method,
     headers,
-    body: body && JSON.stringify(body),
+    body: json && contentEncoding === 'gzip' ? gzipSync(json) : json,
     signal: AbortSignal.timeout(15_000),
   });
   if (path === '/api/auth/login') cookie = response.headers.getSetCookie()[0]?.split(';')[0];
@@ -116,6 +119,7 @@ async function verifyJourney() {
   await request('/api/ingest/v1/logs', {
     method: 'POST',
     key,
+    contentEncoding: 'gzip',
     body: { resourceLogs: [{ resource, scopeLogs: [{ scope: { name: 'fixture' }, logRecords }] }] },
   });
   await request('/api/ingest/v1/traces', {
