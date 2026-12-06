@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ComponentProps, ReactNode } from "react";
-import { TimeRangePicker } from "@/app/components/timer-range.picker";
+import { TimeRangePicker } from "@/shared/components/time-range-picker";
 import { cn } from "@/lib/utils";
 import { CopyInvestigationLink } from "./copy-investigation-link";
 import { Filter } from "lucide-react";

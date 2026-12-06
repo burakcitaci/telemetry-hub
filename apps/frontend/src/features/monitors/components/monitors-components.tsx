@@ -1,4 +1,4 @@
-import { TimeRangePicker } from '@/app/components/timer-range.picker';
+import { TimeRangePicker } from '@/shared/components/time-range-picker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {

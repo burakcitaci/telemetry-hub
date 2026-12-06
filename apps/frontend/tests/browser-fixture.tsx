@@ -19,6 +19,7 @@ const records = (scenario === "current" ? [10, 99] : scenario === "temporal" ? [
 const generatedIngestionKey = "fixture_generated_ingestion_key_1234567890";
 const fixtureIngestionKeys: any[] = [];
 let canonicalMonitor: Record<string, unknown> | undefined;
+let createdLegacyMonitor: Record<string, unknown> | undefined;
 const teamFlow = scenario === 'team-flow';
 const operations = scenario === 'operations';
 let destination: string | null = null;
@@ -149,7 +150,19 @@ api.defaults.adapter = async (config) => {
       status: index % 2 ? 'OK' : 'Alert', message: `History event ${index + 1}`,
     })) : [],
     };
-    data = config.url?.endsWith("/mute") && config.method === "post" ? { ...monitor, isMuted: JSON.parse(String(config.data)).isMuted } : config.method === "put" ? { ...monitor, isMuted: true } : [monitor];
+    if (config.url === '/monitors' && config.method === 'post') {
+      createdLegacyMonitor = {
+        ...monitor, ...JSON.parse(String(config.data)), id: 'legacy-created',
+        configurationVersion: 1, status: 'No Data', lastEvaluatedAt: null, history: [], events: [],
+      };
+      data = createdLegacyMonitor;
+    } else if (config.url === '/monitors/legacy-created' && config.method === 'get') {
+      data = createdLegacyMonitor;
+    } else {
+      data = config.url?.endsWith("/mute") && config.method === "post" ? { ...monitor, isMuted: JSON.parse(String(config.data)).isMuted }
+        : config.method === "put" ? { ...monitor, isMuted: true }
+        : createdLegacyMonitor ? [createdLegacyMonitor, monitor] : [monitor];
+    }
   }
   else if (config.url?.startsWith("/traces/detail")) {
     if (scenario === "retry" && (window as any).__requests.filter((request: any) => request.url === "/traces/detail").length === 1) {

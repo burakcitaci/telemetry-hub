@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { withImmediateTransaction } from '../../common/storage/sqlite-transaction';
 import type { AlertEvent, AlertTriage, Clock } from './monitor.model';
 import { legacyAlert, legacyStorageId, type HistoricalAlertEvent } from './legacy-alert';
 import { DEFAULT_ALERT_RETENTION_DAYS } from './monitoring.config';
@@ -10,7 +11,7 @@ export const MAX_ALERT_PAGE_SIZE = 100;
 export class MonitorAlertHistory {
   private readonly clock: Clock;
   private readonly days: number;
-  constructor(private readonly db: DatabaseSync, private readonly transaction: <T>(operation: () => T) => T, options: HistoryOptions) {
+  constructor(private readonly db: DatabaseSync, options: HistoryOptions) {
     this.clock = options.clock ?? { now: () => new Date() };
     this.days = options.retentionDays ?? DEFAULT_ALERT_RETENTION_DAYS;
     if (!Number.isSafeInteger(this.days) || this.days <= 0 || !Number.isFinite(Date.parse(this.cutoff())))
@@ -24,7 +25,7 @@ export class MonitorAlertHistory {
   load(org: string, id: string): Record<string, any> | undefined {
     const record = this.raw(org, id);
     if (!Array.isArray(record?.events)) return record;
-    return this.transaction(() => {
+    return withImmediateTransaction(this.db, () => {
       const current = this.raw(org, id);
       if (!current) return undefined;
       const migrated = this.stripEmbedded(org, current);

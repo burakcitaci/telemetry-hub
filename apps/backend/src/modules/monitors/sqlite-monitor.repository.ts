@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { withImmediateTransaction } from '../../common/storage/sqlite-transaction';
 import type { AlertEvent, Monitor, MonitorRuntime } from './monitor.model';
 import type { MonitorRepository } from './monitor.repository';
 import { MonitorAlertHistory, type HistoryOptions } from './monitor-alert-history';
@@ -12,7 +13,7 @@ export class SqliteMonitorRepository implements MonitorRepository {
         org TEXT NOT NULL, id TEXT NOT NULL, monitor_id TEXT NOT NULL, transition_revision INTEGER NOT NULL,
         fired_at TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(org,id), UNIQUE(org,monitor_id,transition_revision));
       CREATE INDEX IF NOT EXISTS monitor_alert_events_time ON monitor_alert_events(fired_at);`);
-    this.history = new MonitorAlertHistory(db, operation => this.transaction(operation), options);
+    this.history = new MonitorAlertHistory(db, options);
   }
 
   find(org: string, id: string): Monitor | undefined {
@@ -26,7 +27,7 @@ export class SqliteMonitorRepository implements MonitorRepository {
   }
 
   saveRecord(org: string, record: Record<string, any>): void {
-    this.transaction(() => {
+    withImmediateTransaction(this.db, () => {
       const body = this.history.stripEmbedded(org, record);
       this.db.prepare('INSERT INTO monitors VALUES (?, ?, ?) ON CONFLICT(org,id) DO UPDATE SET body = excluded.body')
         .run(org, body.id, JSON.stringify(body));
@@ -34,7 +35,7 @@ export class SqliteMonitorRepository implements MonitorRepository {
   }
 
   replaceConfiguration(org: string, expected: Record<string, any>, next: Monitor): Monitor | undefined {
-    return this.transaction(() => {
+    return withImmediateTransaction(this.db, () => {
       const row = this.db.prepare('SELECT body FROM monitors WHERE org = ? AND id = ?').get(org, expected.id);
       const current = row ? JSON.parse(String(row.body)) : undefined;
       if (!current || current.configurationVersion !== expected.configurationVersion) return undefined;
@@ -56,7 +57,7 @@ export class SqliteMonitorRepository implements MonitorRepository {
   }
 
   commitEvaluation(org: string, expected: Monitor, runtime: MonitorRuntime, event?: AlertEvent): boolean {
-    return this.transaction(() => {
+    return withImmediateTransaction(this.db, () => {
       const current = this.find(org, expected.id);
       if (!this.canCommit(current, expected)) return false;
       this.save(org, { ...current!, runtime });
@@ -66,7 +67,7 @@ export class SqliteMonitorRepository implements MonitorRepository {
   }
 
   completeNotification(org: string, id: string, status: 'SENT' | 'FAILED', at: string): boolean {
-    return this.transaction(() => {
+    return withImmediateTransaction(this.db, () => {
       const row = this.db.prepare('SELECT body FROM monitor_alert_events WHERE org = ? AND id = ?').get(org, id);
       const event = row ? JSON.parse(String(row.body)) as AlertEvent : undefined;
       if (event?.notification?.status !== 'PENDING') return false;
@@ -84,15 +85,6 @@ export class SqliteMonitorRepository implements MonitorRepository {
       ...(event.notification!.status === 'SENT' ? { last_firing_sent_at: event.notification!.completed_at } : {}) };
     // Receipt changes must invalidate evaluations that read the previous delivery state.
     this.save(org, { ...current, runtime: { ...current.runtime, notifications, revision: current.runtime.revision + 1 } });
-  }
-
-  private transaction<T>(operation: () => T): T {
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
-      const result = operation();
-      this.db.exec('COMMIT');
-      return result;
-    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
   }
 
   private canCommit(current: Monitor | undefined, expected: Monitor): boolean {

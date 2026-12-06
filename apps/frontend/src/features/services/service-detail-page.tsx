@@ -31,7 +31,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { CopyInvestigationLink } from '@/shared/components/copy-investigation-link';
-import { TimeRangePicker } from '@/app/components/timer-range.picker';
+import { TimeRangePicker } from '@/shared/components/time-range-picker';
 import { QueryError, ViewSkeleton } from '@/shared/components/view-skeleton';
 import { PageLayout } from '@/shared/components/page-layout';
 import { EnvironmentFilter } from '@/shared/components/environment-filter';

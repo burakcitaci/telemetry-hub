@@ -32,5 +32,8 @@ test('user creates a numeric parameter monitor with no raw query syntax', { time
     assert.equal(payload.logAttribute, 'ForecastCount'); assert.equal(payload.aggregation, 'sum');
     assert.equal(payload.comparator, 'above'); assert.equal(payload.threshold, 8);
     assert.equal(payload.query, '@ForecastCount:>5');
+    await browser.wait("Boolean(document.querySelector('[role=dialog] h2[title=\"Forecast volume\"]'))");
+    await browser.evaluate("document.querySelector('[aria-label=\"Close monitor details\"]').click()");
+    await browser.wait("[...document.querySelectorAll('div.group.grid')].some(row => row.innerText.includes('Forecast volume'))");
   } finally { await browser.close(); }
 });

@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import type { TenantJwtPayload, UserRole } from './auth.types';
 import { filterValues, type FilterSelection } from './platform-filters';
 import { registerTelemetryOwnership } from '../../common/telemetry/tenant-context';
+import { withImmediateTransaction } from '../../common/storage/sqlite-transaction';
 import { SqliteMonitorRepository } from '../monitors/sqlite-monitor.repository';
 import { MonitorOperationsStore } from '../monitors/monitor-operations.store';
 import { alertRetentionConfig } from '../monitors/monitoring.config';
@@ -174,12 +175,10 @@ export class PlatformStore implements OnModuleDestroy, MonitorReadStore {
     if (this.ingestionKeys(org).some(key => key.teamId === id && !key.revokedAt && key.expiresAt > Date.now())) {
       throw new ConflictException('Revoke active ingestion keys before deleting this team.');
     }
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
+    withImmediateTransaction(this.db, () => {
       this.monitorOperations.removeTeamConfiguration(org, id, new Date().toISOString());
       this.db.prepare('DELETE FROM teams WHERE org = ? AND id = ?').run(org, id);
-      this.db.exec('COMMIT');
-    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+    });
   }
 
   ingestionKeys(org: string): IngestionKeyRecord[] {

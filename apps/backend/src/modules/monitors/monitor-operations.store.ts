@@ -1,4 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { withImmediateTransaction } from '../../common/storage/sqlite-transaction';
+
+const DELIVERY_HISTORY_LIMIT = 20;
 
 export interface MaintenanceWindow {
   id: string;
@@ -74,8 +77,8 @@ export class MonitorOperationsStore {
   }
 
   deliveries(org: string, team: string): TestDelivery[] {
-    return this.db.prepare('SELECT body FROM monitor_test_delivery WHERE org = ? AND team = ? ORDER BY at DESC, id DESC LIMIT 20')
-      .all(org, team).map(row => JSON.parse(String(row.body)));
+    return this.db.prepare('SELECT body FROM monitor_test_delivery WHERE org = ? AND team = ? ORDER BY at DESC, id DESC LIMIT ?')
+      .all(org, team, DELIVERY_HISTORY_LIMIT).map(row => JSON.parse(String(row.body)));
   }
 
   saveDelivery(org: string, team: string, receipt: TestDelivery) {
@@ -84,10 +87,12 @@ export class MonitorOperationsStore {
         .run(JSON.stringify(receipt), org, team, receipt.id);
       return;
     }
-    this.db.prepare('INSERT INTO monitor_test_delivery VALUES (?, ?, ?, ?, ?)')
-      .run(org, team, receipt.id, receipt.at, JSON.stringify(receipt));
-    this.db.prepare(`DELETE FROM monitor_test_delivery WHERE org = ? AND team = ?
-      AND id NOT IN (SELECT id FROM monitor_test_delivery WHERE org = ? AND team = ? ORDER BY at DESC, id DESC LIMIT 20)`)
-      .run(org, team, org, team);
+    withImmediateTransaction(this.db, () => {
+      this.db.prepare('INSERT INTO monitor_test_delivery VALUES (?, ?, ?, ?, ?)')
+        .run(org, team, receipt.id, receipt.at, JSON.stringify(receipt));
+      this.db.prepare(`DELETE FROM monitor_test_delivery WHERE org = ? AND team = ?
+        AND id NOT IN (SELECT id FROM monitor_test_delivery WHERE org = ? AND team = ? ORDER BY at DESC, id DESC LIMIT ?)`)
+        .run(org, team, org, team, DELIVERY_HISTORY_LIMIT);
+    });
   }
 }

@@ -15,7 +15,9 @@ import { hashPassword } from '../dist/modules/auth/password.js';
 test('HTTP monitor authoring, preview, evaluation, mute and org isolation use real Nest DI and strict DTOs', async () => {
   const password = 'monitor-integration-password';
   const passwordHash = await hashPassword(password);
+  // HTTP requests drive evaluation here. The scheduler has separate timer tests.
   const settings = { AUTH_DB_PATH: ':memory:', AUTH_JWT_SECRET: 'monitor-integration-secret-at-least-32-characters',
+    MONITOR_INITIAL_DELAY_SECONDS: 3600, MONITOR_CHECK_INTERVAL_SECONDS: 3600,
     AUTH_USERS_JSON: JSON.stringify(['demo', 'other'].map(tenantSlug =>
       ({ tenantSlug, email: 'admin@example.com', role: 'admin', passwordHash }))) };
   let fail = false, empty = false;
