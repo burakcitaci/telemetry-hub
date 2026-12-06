@@ -113,6 +113,10 @@ Telemetrie erzeugen und im Dashboard Organisation, Team, Service und Umgebung au
 weitere Optionen und externe (nicht in Kind laufende) Anwendungen beschreibt der
 [Kind-Onboarding-Leitfaden](docs/advanced-setup.de.md#backend-onboarding).
 
+## Technische Architektur
+
+Die [Architekturdokumentation für Entwickler](docs/architecture/README.de.md) verfolgt Telemetrie von instrumentierten Anwendungen und dem NestJS-Backend über Collector und ClickHouse bis ins React-Dashboard. Sie beschreibt alle drei Signalpfade, Speicherung, Mandantentrennung und Deployment-Grenzen.
+
 ## Betrieb und Hilfe
 
 | Aktion                      | Befehl                        |
@@ -123,10 +127,10 @@ weitere Optionen und externe (nicht in Kind laufende) Anwendungen beschreibt der
 | Backend neu bauen/ausrollen | `yarn cluster:reload-backend` |
 
 Benutzer, Teams, Keys und Monitore liegen im Backend-PVC; Telemetrie liegt im ClickHouse-PVC.
-Die Telemetrieaufbewahrung beträgt sieben Tage. Das Löschen des Kind-Clusters kann lokale Daten löschen.
+ClickHouse verwendet standardmäßig eine konfigurierte Aufbewahrung von sieben Tagen. Das Löschen des Kind-Clusters kann lokale Daten löschen.
 Vor Updates und für Sicherungen die [Betriebs- und Wiederherstellungshinweise](docs/operations.md) beachten.
 
-Weitere Anleitungen: [Kind und Architektur](docs/advanced-setup.de.md),
+Weitere Anleitungen: [Erweiterte Kind-Einrichtung und Anwendungsanbindung](docs/advanced-setup.de.md),
 [Backend lokal entwickeln](docs/backend-dev-startup.md),
 [Dokumentationsübersicht](docs/README.md) und [Monitor-API](apps/backend/src/modules/monitors/README.md).
 

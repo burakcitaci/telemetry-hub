@@ -224,7 +224,8 @@ export function MonitorsView({
           >
             <SheetContent
               side="right"
-              className="flex w-[min(96vw,1080px)] flex-col p-0 sm:max-w-[1080px] [&>button:first-of-type]:hidden"
+              showCloseButton={false}
+              className="flex w-[min(96vw,1080px)] flex-col p-0 sm:max-w-[1080px]"
             >
               <SheetTitle className="sr-only">
                 {creating ? (openMonitor ? 'Edit monitor' : 'New monitor') : (openMonitor?.name ?? 'Monitor')}

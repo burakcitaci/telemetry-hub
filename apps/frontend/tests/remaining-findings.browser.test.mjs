@@ -24,6 +24,13 @@ test("dirty monitor drafts require confirmation before closing", { timeout: 6000
     await browser.navigate("/org/demo/monitors");
     await browser.wait("document.body.innerText.includes('New monitor')");
     await browser.evaluate("[...document.querySelectorAll('button')].find((button) => button.innerText.includes('New monitor')).click()");
+    await browser.wait("Boolean(document.querySelector('button[aria-label=\"Close monitor editor\"]'))");
+    const closeButtons = await browser.evaluate(`
+      [...document.querySelector('[role=dialog]').querySelectorAll('button')]
+        .filter(button => (button.getAttribute('aria-label') || button.textContent.trim()).startsWith('Close'))
+        .length
+    `);
+    assert.equal(closeButtons, 1);
     await browser.wait("[...document.querySelectorAll('button')].some(button => button.textContent.trim() === 'Use legacy editor')");
     await browser.evaluate("[...document.querySelectorAll('button')].find(button => button.textContent.trim() === 'Use legacy editor').click()");
     await browser.wait("Boolean(document.getElementById('monitor-name'))");
@@ -35,7 +42,7 @@ test("dirty monitor drafts require confirmation before closing", { timeout: 6000
       input.dispatchEvent(new Event('input', { bubbles: true }));
     `);
     await browser.wait("document.getElementById('monitor-name').value === 'Unsaved monitor'");
-    await browser.evaluate("[...document.querySelectorAll('button')].find((button) => button.innerText === 'Cancel').click()");
+    await browser.evaluate("document.querySelector('button[aria-label=\"Close monitor editor\"]').click()");
     await browser.wait("document.body.innerText.includes('Discard unsaved monitor changes?')");
     assert.equal(await browser.evaluate("Boolean(document.getElementById('monitor-name'))"), true);
     await browser.evaluate("[...document.querySelectorAll('button')].find((button) => button.innerText === 'Keep editing').click()");

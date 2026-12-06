@@ -177,9 +177,13 @@ Use **Administration** for new users and password changes. Back up installations
 Do not paste `.env`, rendered configuration, passwords, or ingestion keys into GitHub issues.
 Share service status and relevant logs with secrets removed.
 
+## Technical architecture
+
+Follow telemetry from instrumented applications and the NestJS backend through the Collector and ClickHouse to the React dashboard. The [developer architecture guide](docs/architecture/README.md) covers the three signal pipelines, storage, tenant isolation and deployment boundaries.
+
 ## Development and advanced installation
 
-- [Kubernetes/Kind setup, architecture, and detailed integration examples](docs/advanced-setup.en.md)
+- [Kubernetes/Kind setup and detailed integration examples](docs/advanced-setup.en.md)
 - [Local backend development](docs/backend-dev-startup.md)
 - [Verification, containers, storage, backup and restore](docs/operations.md)
 - [Documentation index](docs/README.md)
@@ -191,7 +195,7 @@ The default setup is for your own machine, not a public SaaS deployment; it does
 ## What runs locally?
 
 ```text
-Browser :5000 -> Vite frontend -> port-forwarded NestJS API :3001
+Browser loads the Vite frontend :5000 and calls the port-forwarded NestJS API :3001
 Application -> authenticated OTLP gateway -> Collector -> ClickHouse
                                       API accounts/settings -> SQLite volume
 ```

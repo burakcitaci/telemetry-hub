@@ -30,9 +30,9 @@ test('monitor authoring follows the shared sheet structure', () => {
   const workSurface = /className="(flex w-\[min\(96vw,1080px\)\][^"]+)"/;
 
   assert.match(view, /w-\[min\(96vw,1080px\)\]/);
-  assert.equal(view.match(workSurface)?.[1], trace.match(workSurface)?.[1]);
+  assert.equal(view.match(workSurface)?.[1], trace.match(workSurface)?.[1].replace(' [&>button:first-of-type]:hidden', ''));
   assert.doesNotMatch(view.match(workSurface)?.[1] ?? '', /shadow-/);
-  assert.match(view, /\[&>button:first-of-type\]:hidden/);
+  assert.match(view, /showCloseButton=\{false\}/);
   assert.match(view, /aria-label="Close monitor editor"/);
   assert.match(form, /min-h-0 flex-1[^"\n]*overflow-y-auto/);
   assert.match(form, /shrink-0[^"\n]*border-t/);

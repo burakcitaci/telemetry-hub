@@ -16,119 +16,27 @@
 
 ## 1. ARCHITEKTUR & KOMPONENTEN
 
+Die [Architekturdokumentation für Entwickler](architecture/README.de.md) beschreibt die Laufzeitkomponenten und ihr Zusammenspiel.
+
 ### Drei Schichten und eine getrennte Leseseite
 
-Die Telemetrie-Pipeline besteht aus **Ingestion Gateway → Collector → Storage**. Der UI Layer ist die getrennte, authentifizierte Leseseite.
-
-```text
-Fremd-Backend: Go / Python / .NET / Java / ...
-  OTLP HTTP/protobuf + X-API-Key
-  Client-Attribute sind NICHT vertrauenswürdig
-                    |
-                    v
-  [1] NestJS Ingestion Gateway :3001
-      POST /api/ingest/v1/{traces,logs,metrics}
-      SHA-256(Key) -> Registry -> verifizierte Org / Team
-      Neue Upstream-Header statt Durchreichen von Client-Headern
-                    |
-                    | internes Bearer-Token
-                    | X-Telemetry-Org / X-Telemetry-Team
-                    v
-  [2] OpenTelemetry Collector :4319 (intern)
-      Bearer-Authentifizierung + include_metadata
-      memory_limiter -> resource/ingestion -> batch
-      Client-org/team löschen, Gateway-org/team einsetzen
-                    |
-                    v
-  [3] ClickHouse :9000 / :8123 (intern)
-      otel_traces / otel_logs / otel_metrics_*
-      org_slug und team_id aus ResourceAttributes
-                    ^
-                    | parametrisierte Tenant-/Team-Abfragen
-      NestJS Query API + Benutzer-/Team-Berechtigungen
-                    ^
-                    | authentifizierte HTTP-Session
-      React / Vite Dashboard, lokal bevorzugt :5000
-      dynamische Service-Erkennung aus gespeicherter Telemetrie
-```
+Externe Anwendungen senden OTLP an das Gateway. Der Collector exportiert nach ClickHouse und das Dashboard liest über eine authentifizierte API. Siehe [Plattformübersicht](architecture/overview.de.md) und [Telemetrie-Pipeline](architecture/telemetry-pipeline.de.md).
 
 ### Ingestion-Gateway und Tenant-Isolation
 
-Das Gateway erwartet einen zufälligen Client-Key im Header **`X-API-Key`**. Es berechnet SHA-256 über den unveränderten Key und sucht den Hex-Hash im persistenten Admin-Key-Store oder im Bootstrap `INGESTION_KEYS_JSON`. Der passende Eintrag liefert `orgSlug` und `teamId`; unbekannte, abgelaufene oder widerrufene Keys werden abgewiesen.
-
-**Die Prüfung erfolgt synchron:** Bootstrap-Keys werden beim Start in eine In-Memory-Map geladen; in Administration erzeugte Keys werden im persistenten SQLite-Store nachgeschlagen. Die HTTP-Weiterleitung ist asynchron. Der Widerruf eines UI-Keys gilt sofort; Änderungen an der Bootstrap-Registry benötigen einen Backend-Neustart.
-
-Die Middleware erzeugt für die Weiterleitung einen neuen Header-Satz:
-
-- `Content-Type` des akzeptierten OTLP-Requests;
-- `Authorization: Bearer <INGESTION_COLLECTOR_TOKEN>`;
-- `X-Telemetry-Org` und `X-Telemetry-Team` aus der verifizierten Zuordnung.
-
-Client-Cookies, Client-Key, selbst gesetzte Tenant-Header und sonstige Client-Header werden **nicht weitergereicht**. Der OTLP-Body bleibt unverändert; seine Resource-Attribute bereinigt der Collector. Akzeptiert werden HTTP POST, maximal 8 MiB Body sowie `application/x-protobuf` oder `application/json`. Für SDK-Integrationen wird HTTP/protobuf verwendet.
-
-| Geheimnis                   | Zweck                                            | Empfänger                                |
-| --------------------------- | ------------------------------------------------ | ---------------------------------------- |
-| Client-Key                  | Identifiziert ein Backend und dessen Org/Team    | Nur das betreffende Backend              |
-| `INGESTION_COLLECTOR_TOKEN` | Authentifiziert vertrauenswürdige interne Sender | Gateway und interne Plattformkomponenten |
-
-**Ein Hash wird nicht entschlüsselt.** Telemetry Hub hasht jeden eingehenden Key erneut und vergleicht das Ergebnis mit der Registry. Der Hash gehört in die serverseitige Registry, der Klartext-Key in den Secret Store der Anwendung. Der interne Collector-Token darf niemals an Fremd-Backends ausgegeben werden.
-
-Implementierung: `apps/backend/src/main.ts` registriert die Ingestion-Middleware vor den regulären NestJS-Controllern. Die Key-Prüfung und Weiterleitung liegen in `apps/backend/src/modules/ingestion/`. Der Ingestion-Pfad umgeht bewusst die normalen JSON-Parser und API-Response-Wrapper.
+Das Gateway prüft Client-Keys und übergibt vertrauenswürdige Zuordnungsdaten. Siehe [externe Ingestion](architecture/ingestion.de.md) und [Multi-Tenancy](architecture/multi-tenancy.de.md).
 
 ### OpenTelemetry Collector
 
-Die maßgebliche Konfiguration liegt in `infra/charts/observability/templates/collector-config.yaml`. Der Ingestion-Receiver nutzt HTTP-Port 4319, Bearer-Authentifizierung und `include_metadata: true`.
-
-```yaml
-processors:
-  resource/ingestion:
-    attributes:
-      - key: org.slug
-        action: delete
-      - key: team.id
-        action: delete
-      - key: org.slug
-        from_context: metadata.x-telemetry-org
-        action: upsert
-      - key: team.id
-        from_context: metadata.x-telemetry-team
-        action: upsert
-  batch:
-    timeout: 10s
-    send_batch_size: 512
-
-# Für traces/ingestion, logs/ingestion und metrics/ingestion:
-# processors: [memory_limiter, resource/ingestion, batch]
-```
-
-Die Reihenfolge ist sicherheitsrelevant: **Resource-Bereinigung vor Batching**, solange die Request-Metadaten verfügbar sind. Vom Client gesetzte `org.slug`-/`team.id`-Werte werden gelöscht und durch die Gateway-Zuordnung ersetzt. Andere Ressourcen- und Signalattribute bleiben erhalten.
-
-Batching reduziert kleine ClickHouse-Schreiboperationen. Memory-Limiter, Export-Queue und Retries unterstützen die Stabilität, garantieren aber keine verlustfreie Zustellung: Die aktuelle Queue ist nicht persistent konfiguriert.
-
-Die zusätzlichen Collector-Ports 4317/4318 bedienen interne OTLP-Pipelines und sind **keine Onboarding-Endpunkte**. Diese vertrauenswürdigen Pfade dürfen nicht mit Client-Keys zugänglich gemacht werden. Eine NetworkPolicy begrenzt den Collector-Zugriff zusätzlich; ihre Durchsetzung hängt vom Kubernetes-CNI ab.
+Receiver-Ports, Bearer-Authentifizierung, Prozessorreihenfolge, Batching und Queue-Einstellungen stehen unter [Telemetrie-Pipeline](architecture/telemetry-pipeline.de.md#collector-pipelines).
 
 ### Storage Layer und Multi-Tenancy
 
-ClickHouse speichert Telemetrie spaltenorientiert. Traces und Logs liegen in `otel_traces` und `otel_logs`, Metriken in signaltypspezifischen `otel_metrics_*`-Tabellen. Resource-Attribute werden als Maps gespeichert. Der Query Layer ergänzt materialisierte `org_slug`-/`team_id`-Spalten aus `ResourceAttributes['org.slug']` beziehungsweise `ResourceAttributes['team.id']`.
-
-Die Query API übernimmt die Organisation aus der authentifizierten Session und berücksichtigt Team- und Service-Berechtigungen. Das Prinzip der Abfragen ist:
-
-```sql
-SELECT DISTINCT ServiceName
-FROM otel_traces
-WHERE org_slug = {tenant:String};
--- tenant ist ein gebundener Queryparameter, kein frei wählbarer Client-Header.
-```
-
-**Isolationsmodell:** gemeinsame Tabellen mit serverseitig erzwungenen Tenant-Filtern, keine separate Datenbank pro Kunde und keine automatisch wirksame ClickHouse Row-Level Security. Direkter Datenbankzugriff kann diese API-Prüfungen umgehen und muss separat geschützt werden.
-
-Das Chart aktiviert standardmäßig persistenten Speicher: einen 10-GiB-PVC für ClickHouse und einen 1-GiB-PVC für die SQLite-Datenbank des Backends. Pod-Neuerstellungen behalten diese Volumes; bei deaktivierter Persistenz wird temporärer Pod-Speicher verwendet. Der Collector konfiguriert für seine Telemetrie-Tabellen eine TTL von sieben Tagen. PVCs ersetzen kein Backup; beim Löschen des lokalen Kind-Clusters kann die lokale Datenhaltung verloren gehen. Die gemeinsame SQLite-Datei begrenzt das Backend auf eine Replik.
+Der Collector schreibt in geteilte ClickHouse-Tabellen. Das Backend erzwingt die Organisationsgrenze und berücksichtigt optionale Explorer-Filter. [ClickHouse](architecture/clickhouse.de.md) beschreibt Tenant-Spalten, Aufbewahrung und Speicherverantwortung.
 
 ### UI Layer und dynamische Services
 
-Service-Namen werden durch mandantenbezogene **`DISTINCT ServiceName`**-Abfragen über Traces, Logs und unterstützte Gauge-/Sum-/Histogram-Metriktabellen ermittelt. Neue Anwendungen benötigen keine Änderung einer hartcodierten Service-Liste. Filter berücksichtigen den jeweiligen Datenbereich und die Benutzerberechtigungen.
-
-Filteroptionen werden beim Laden und anschließend **alle 30 Sekunden** aktualisiert. „Neue Services erscheinen immer in weniger als 30 Sekunden“ ist keine Garantie: SDK-Exportintervalle, Collector-Batching, Speicherung und UI-Polling addieren sich. Ein Service erscheint erst nach tatsächlich gespeicherter Telemetrie. Trace-basierte Performance-Ansichten benötigen Traces; reine Metriken erzeugen keine Request-Spans.
+Die Service-Erkennung beruht auf gespeicherter Telemetrie. Der [Lesepfad des Dashboards](architecture/overview.de.md#lesepfad-des-dashboards) erklärt API-Aufrufe, Facetten und Aktualisierungen.
 
 <a id="first-installation"></a>
 
@@ -214,13 +122,15 @@ yarn dev:frontend
 
 Vite-Fallbackports 5000–5003 sind in der Backend-CORS-Konfiguration erlaubt; bei anderen Ports die Origin-Konfiguration prüfen. Ohne erfolgreichen Bootstrap gibt es keine nutzbaren Standard-Zugangsdaten. Bei Login-Problemen Organisation/E-Mail, laufenden Backend-Port-Forward und die verwendete SQLite-Datenbank prüfen. Die lokale Entwicklungsdatenbank und der Backend-PVC im Cluster sind getrennte Benutzerbestände.
 
+<a id="local-backend-development"></a>
+
 ### Optional: Backend lokal mit einer .env entwickeln
 
 Statt des Backend-Port-Forwards die Abhängigkeiten weiterleiten, jeweils in einem eigenen Terminal:
 
 ```bash
 yarn ports:clickhouse
-kubectl --context kind-observability -n telemetry-hub port-forward svc/opentelemetry-collector 4319:4319
+kubectl --context kind-observability -n telemetry-hub port-forward svc/opentelemetry-collector 4318:4318 4319:4319
 ```
 
 `apps/backend/.env` anlegen. Das interne Token muss zur vorhandenen Collector-Konfiguration passen. Sämtliche Platzhalter ersetzen:
@@ -236,6 +146,7 @@ CLICKHOUSE_PASSWORD=
 AUTH_DB_PATH=./platform.sqlite
 AUTH_JWT_SECRET=<mindestens-32-zufaellige-Zeichen>
 AUTH_USERS_JSON=[{"tenantSlug":"demo","email":"<E-Mail-aus-dem-Setup>","role":"admin","teams":["backend"],"passwordHash":"<scrypt$SALTHEX$HASHHEX-aus-.local/helm-secrets.json>"}]
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
 INGESTION_COLLECTOR_ENDPOINT=http://localhost:4319
 INGESTION_COLLECTOR_TOKEN=<identisches-internes-Token-wie-im-Collector>
 INGESTION_KEYS_JSON=[{"keyHash":"<SHA256_HEX_OF_PROVISIONED_CLIENT_KEY>","orgSlug":"demo","teamId":"backend","expiresAt":1893456000000}]
@@ -244,13 +155,12 @@ INGESTION_KEYS_JSON=[{"keyHash":"<SHA256_HEX_OF_PROVISIONED_CLIENT_KEY>","orgSlu
 `<SHA256_HEX_OF_PROVISIONED_CLIENT_KEY>` ist ein **nicht ausführbarer Platzhalter**. Vor dem Start durch den lowercase SHA-256-Hex-Hash eines provisionierten Client-Keys ersetzen (genau 64 Hex-Zeichen); die Setup-Daten stehen in `.local/helm-secrets.json`. Die lokale SQLite-Datei ist eine separate Benutzer-/Team-Datenbank, nicht die Datenbank des Cluster-Backends. `.env` und Datenbankdateien nicht committen.
 
 ```bash
-yarn dev:backend
-# Frontend separat: yarn dev:frontend
+yarn build:backend
+cd apps/backend
+node --env-file=.env dist/app.js
 ```
 
-`dev:backend` kompiliert zuerst mit TypeScript und startet danach das gebündelte Backend. Damit bleiben die Decorator-Metadaten erhalten, die Nest für Dependency Injection und DTO-Validierung benötigt. Nach Backend-Codeänderungen den Befehl erneut starten.
-
-Frontend und lokales Backend mit den getrennten Workspace-Befehlen oben starten. Das Cluster-Backend nach Codeänderungen mit `yarn cluster:reload-backend` aktualisieren.
+Node lädt die Umgebungsdatei vor dem OpenTelemetry-Modul. Die TypeScript-Kompilierung erhält die Decorator-Metadaten für Nest. Nach Änderungen am Backend neu bauen und starten. Für Änderungen am Backend in Kind `yarn cluster:reload-backend` verwenden.
 
 ## 3. HOW TO: NEUES BACKEND INTEGRIEREN (PLUG & PLAY)
 
@@ -604,4 +514,4 @@ graphify-out/                         Architekturkarte; Coverage vor Nutzung pr�
 
 ### Vor einem produktiven SaaS-Betrieb
 
-Erforderlich sind HTTPS am öffentlichen Gateway, abgesicherte interne Verbindungen, eingeschränkter ClickHouse-Zugriff, persistente Datenhaltung mit Backup/Restore, Rate-Limits und Quotas, belastbare Tenant-Isolationstests sowie ein zentraler Key-Lifecycle mit Audit und zeitnaher Widerrufswirkung. API-Key-Zuordnung verhindert Tenant-Spoofing, ersetzt aber weder Netzwerkschutz noch Schutz gegen gestohlene gültige Keys.
+Vor einer externen Freigabe die [Sicherheitsgrenzen und offenen Deployment-Entscheidungen](architecture/security.de.md) prüfen.

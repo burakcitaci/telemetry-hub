@@ -7,12 +7,14 @@ Start with the root README that matches your language:
 
 ## User and operator guides
 
-- [Kind setup, architecture, application onboarding and C# example (English)](./advanced-setup.en.md)
-- [Kind-Setup, Architektur, Anwendungs-Onboarding und C#-Beispiel (Deutsch)](./advanced-setup.de.md)
+- [Kind setup, application onboarding and C# example (English)](./advanced-setup.en.md)
+- [Kind-Setup, Anwendungs-Onboarding und C#-Beispiel (Deutsch)](./advanced-setup.de.md)
 - [Repository verification, deployment constraints, backup and restore](./operations.md)
 
 ## Developer and API references
 
+- [Technical architecture (English)](./architecture/README.md)
+- [Technische Architektur (Deutsch)](./architecture/README.de.md)
 - [Run the backend locally](./backend-dev-startup.md)
 - [Kubernetes infrastructure status API](./infrastructure-status.md)
 - [Monitor rules API](../apps/backend/src/modules/monitors/README.md)

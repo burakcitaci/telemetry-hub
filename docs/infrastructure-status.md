@@ -26,8 +26,7 @@ Client initialization is lazy, so a missing local kubeconfig does not prevent
 the backend or health endpoints from starting.
 
 The Helm chart provisions a dedicated backend ServiceAccount with read access
-to Nodes, Namespaces, Pods, Services, Deployments, StatefulSets, DaemonSets and
-`metrics.k8s.io/nodes`. Set
+to Nodes, Namespaces, Pods, Services, Deployments, StatefulSets, DaemonSets and Metrics API resources for nodes and pods. Set
 `backend.serviceAccount.create=false` and `backend.rbac.create=false` only when
 equivalent permissions are managed externally.
 

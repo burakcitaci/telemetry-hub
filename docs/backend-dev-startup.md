@@ -1,36 +1,30 @@
 # Local backend development
 
-Use Node.js 24+ and Yarn 1.22.22. From the repository root, install dependencies and start the
-backend:
+Use Node.js 24+ and Yarn 1.22.22. Install dependencies from the repository root.
 
 ```sh
 yarn install --frozen-lockfile
-yarn dev:backend
 ```
 
-`dev:backend` builds the NestJS application with TypeScript, then starts the bundled output. This
-preserves the decorator metadata NestJS needs for dependency injection and request validation.
-Restart the command after changing backend code.
-
-The backend needs reachable ClickHouse and OpenTelemetry Collector services. For the standard local
-Kind setup, start the platform first:
+For Kind dependencies, provision the stack with `yarn setup` and `yarn cluster:init`. Keep the ClickHouse and Collector port-forwards open in separate terminals. The SDK sends to the internal HTTP receiver on `4318` and the ingestion gateway forwards external traffic to `4319`.
 
 ```sh
-yarn setup
-yarn cluster:init
 yarn ports:clickhouse
 ```
 
-In another terminal, forward the Collector's OTLP/HTTP ingestion receiver:
-
 ```sh
-kubectl --context kind-observability -n telemetry-hub port-forward svc/opentelemetry-collector 4319:4319
+kubectl --context kind-observability -n telemetry-hub port-forward svc/opentelemetry-collector 4318:4318 4319:4319
 ```
 
-Configure local backend settings in `apps/backend/.env`. Use the internal Collector token from the
-local setup; do not commit or share the file. `AUTH_DB_PATH` defaults to a local SQLite database,
-separate from the Kind backend's persistent database. For the exact required variables and local
-onboarding details, see the [advanced setup guide](./advanced-setup.en.md#local-backend-development).
+Set up `apps/backend/.env` using the [local settings in the advanced setup guide](./advanced-setup.en.md#local-backend-development). Specify a separate SQLite path and the internal Collector token established during local setup.
+
+```sh
+yarn build:backend
+cd apps/backend
+node --env-file=.env dist/app.js
+```
+
+TypeScript compilation preserves the decorator metadata NestJS needs. The Node CLI loads the file before [tracing.ts](../apps/backend/src/tracing.ts) evaluates. Use `yarn dev:backend` when the SDK-related variables are already available in the process environment. Rebuild and restart after backend code changes. Run `yarn dev:frontend` separately from the repository root. See the [deployment comparison](./architecture/overview.md#kubernetes-and-local-development).
 
 Run backend tests and type checking from the root:
 
@@ -39,5 +33,4 @@ yarn check:backend
 yarn test:backend
 ```
 
-For a complete repository check, use `yarn verify`. To update the Kind backend after code changes,
-use `yarn cluster:reload-backend`; this does not change the local development backend process.
+For a complete repository check, use `yarn verify`. Use `yarn cluster:reload-backend` to update the Kind backend independently of the host development process.
