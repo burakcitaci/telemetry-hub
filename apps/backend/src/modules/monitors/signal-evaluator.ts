@@ -7,6 +7,7 @@ import type { Notifier } from './notifier';
 import { alertTransition, failedEvaluation, successfulEvaluation, validateEvaluation } from './monitor-state';
 import { planNotification, validateNotificationPolicy } from './notification-policy';
 import { quietMonitorObserver, type MonitorObserver } from './monitor-observer';
+import { monitorSignalScope } from './alert-evidence';
 
 export const SIGNAL_EVALUATOR = 'MONITOR_SIGNAL_EVALUATOR';
 export interface AdapterRegistry { get(signal: SignalType): SignalAdapter; }
@@ -73,8 +74,7 @@ export class SignalEvaluator {
       validateEvaluation(monitor);
       validateNotificationPolicy(monitor);
       const since = new Date(until.getTime() - monitor.window_seconds * 1000);
-      const query: SignalQuery = { ...monitor, scope: { tenantSlug: org, role: 'admin', teamFilter: monitor.team_id,
-        serviceFilter: monitor.service, envFilter: monitor.env } };
+      const query: SignalQuery = { ...monitor, scope: monitorSignalScope(org, monitor) };
       const result = await this.adapters.get(monitor.signal_type).measure(query, since, until);
       return successfulEvaluation(monitor, result, at);
     } catch (error) { return failedEvaluation(monitor, error, at); }

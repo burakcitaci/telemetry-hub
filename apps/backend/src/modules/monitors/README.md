@@ -129,7 +129,11 @@ Use a trusted HTTPS receiver for all organizations on the deployment. It receive
 JSON transition events with the event ID in the `Idempotency-Key` header. Delivery
 uses a five-second deadline and records a failed receipt when the receiver is unavailable.
 
-The Alert inbox shows transitions and links back to the original time window and scope. Alert snapshots include name, signal, scalar, unit, estimated, comparator, threshold, window, transition revision, timestamp and notification receipt.
+The Alert Inbox pairs each retained firing with its recovery. The open view lists active monitors with an unrecovered firing, prioritizing visible unacknowledged alerts. The assigned and unacknowledged views use the authenticated user and triage permissions. Failed delivery matches either transition in the pair. All activity also includes inactive monitors and unpaired historical events. Inbox filters apply before pagination.
+
+Investigate opens a shareable alert link with the recorded value and original evaluation window. New alert records also retain the evaluated rule and its scope, including the metric or attribute when present. Rechecking runs that rule through its signal adapter for the same window and displays a separate result. Existing records without a saved rule can still open their time window in the signal explorer. The snapshot is stored inside the event JSON and is available through the organization-scoped evidence endpoint. Webhook payloads and the raw transition list retain their existing fields.
+
+`GET /api/alerts/inbox` takes the existing team, monitor and pagination parameters plus `view=open|unacknowledged|assigned|delivery-failed|all`. `GET /api/alerts/:id/evidence` returns the recorded measurement and optional rule. `GET /api/alerts/:id/recheck` returns the current aggregate for that recorded rule and window without updating alert state or sending notifications.
 
 PATCH muted_until with an ISO timestamp to suppress delivery until that time; set it to null to clear. Mute suppresses firing and recovery delivery while state transitions remain in history. cooldown_seconds defaults to zero and suppresses new firing attempts within the cooldown. A failed firing attempt consumes the cooldown. Recovery bypasses cooldown but requires a successfully sent firing in that episode and still respects mute. Suppression records MUTED, COOLDOWN or UNPAIRED_RECOVERY. Expiry alone never replays an old transition.
 

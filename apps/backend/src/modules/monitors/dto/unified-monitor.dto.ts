@@ -4,6 +4,7 @@ import { Type } from 'class-transformer';
 import { AGGREGATIONS, SIGNAL_TYPES } from '../signal-adapter';
 import { COMPARATORS } from '../monitor.model';
 import { MAX_ALERT_PAGE_SIZE } from '../monitor-alert-history';
+import { ALERT_INBOX_VIEWS, type AlertInboxView } from '../alert-inbox';
 
 export class CreateMonitorDto {
   @IsString() @MinLength(1) @MaxLength(200) name!: string;
@@ -30,4 +31,8 @@ export class AlertsQueryDto {
   @IsOptional() @IsString() @MinLength(1) @MaxLength(128) monitor_id?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(MAX_ALERT_PAGE_SIZE) limit?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(1000000) offset?: number;
+}
+
+export class AlertInboxQueryDto extends AlertsQueryDto {
+  @IsOptional() @IsIn(ALERT_INBOX_VIEWS) view?: AlertInboxView;
 }

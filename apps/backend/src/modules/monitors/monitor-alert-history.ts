@@ -1,7 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { withImmediateTransaction } from '../../common/storage/sqlite-transaction';
-import type { AlertEvent, AlertTriage, Clock } from './monitor.model';
-import { legacyAlert, legacyStorageId, type HistoricalAlertEvent } from './legacy-alert';
+import type { AlertTriage, Clock } from './monitor.model';
+import type { TenantScope } from '../auth/auth.types';
+import type { StoredAlertEvent } from './alert-evidence';
+import { decodeAlert, listAlertInbox, type AlertInboxQuery } from './alert-inbox';
+import { legacyAlert, legacyStorageId } from './legacy-alert';
 import { DEFAULT_ALERT_RETENTION_DAYS } from './monitoring.config';
 
 export interface AlertPageQuery { monitor_id?: string; team_id?: string; limit?: number; offset?: number; }
@@ -52,11 +55,15 @@ export class MonitorAlertHistory {
     const rows = this.db.prepare(`SELECT body FROM monitor_alert_events WHERE org = ? AND fired_at >= ?
       ${query.monitor_id ? 'AND monitor_id = ?' : ''}
       ${query.team_id ? `AND json_extract(body, '$.team_id') = ?` : ''} ORDER BY fired_at DESC, id DESC LIMIT ? OFFSET ?`).all(...params);
-    return { items: rows.slice(0, limit).map(row => JSON.parse(String(row.body)) as HistoricalAlertEvent),
+    return { items: rows.slice(0, limit).map(row => decodeAlert(String(row.body))),
       limit, offset, next_offset: rows.length > limit ? offset + limit : null };
   }
 
-  event(org: string, id: string): AlertEvent | undefined {
+  inbox(scope: TenantScope, query: AlertInboxQuery) {
+    return listAlertInbox(this.db, scope, query, this.cutoff());
+  }
+
+  event(org: string, id: string): StoredAlertEvent | undefined {
     const row = this.db.prepare('SELECT body FROM monitor_alert_events WHERE org = ? AND id = ? AND fired_at >= ? AND legacy_event_id IS NULL')
       .get(org, id, this.cutoff());
     return row ? JSON.parse(String(row.body)) : undefined;

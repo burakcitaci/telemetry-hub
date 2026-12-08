@@ -1,28 +1,57 @@
-import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, NotFoundException, Param, Patch, Query, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, NotFoundException, Param, Patch, Query, ServiceUnavailableException, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { TenantJwtGuard } from '../auth/tenant-jwt.guard';
 import { Tenant } from '../auth/tenant-request.decorator';
 import type { TenantScope } from '../auth/auth.types';
 import { PlatformStore } from '../auth/platform-store.service';
-import { AlertsQueryDto } from './dto/unified-monitor.dto';
+import { AlertInboxQueryDto, AlertsQueryDto } from './dto/unified-monitor.dto';
 import { AlertTriageDto } from './dto/monitor-operations.dto';
 import type { AlertEvent, AlertTriage } from './monitor.model';
+import type { HistoricalAlertEvent } from './legacy-alert';
+import { evaluationWindow, monitorSignalScope } from './alert-evidence';
+import { NoDataError } from './signal-adapter';
+import { SignalRegistry } from './signal-registry';
 
 @ApiTags('monitors')
 @Controller('api/alerts')
 @UseGuards(TenantJwtGuard)
 export class AlertsController {
-  constructor(private readonly store: PlatformStore) {}
+  constructor(private readonly store: PlatformStore, private readonly adapters: SignalRegistry) {}
 
   @Get() list(@Tenant() scope: TenantScope, @Query() query: AlertsQueryDto) {
-    if (query.monitor_id) this.store.monitorRepository.history.load(scope.tenantSlug, query.monitor_id);
-    else this.store.monitorRepository.records(scope.tenantSlug);
+    this.importHistory(scope.tenantSlug, query.monitor_id);
     const page = this.store.monitorRepository.history.list(scope.tenantSlug, query);
-    return { ...page, items: page.items.map(item => {
-      if (!('triage' in item) || !item.triage) return item;
-      const { triage, ...event } = item;
-      return this.canManage(scope, item) ? { ...event, triage: { ...triage, notes: [] } } : event;
-    }) };
+    return { ...page, items: page.items.map(item => this.summarize(scope, item)) };
+  }
+
+  @Get('inbox') inbox(@Tenant() scope: TenantScope, @Query() query: AlertInboxQueryDto) {
+    if (query.view === 'all') this.importHistory(scope.tenantSlug, query.monitor_id);
+    const page = this.store.monitorRepository.history.inbox(scope, query);
+    return { ...page, items: page.items.map(item => this.summarize(scope, item)) };
+  }
+
+  @Get(':id/evidence') evidence(@Tenant() scope: TenantScope, @Param('id') id: string) {
+    const event = this.requireEvent(scope, id);
+    const { from, to } = evaluationWindow(event);
+    const { monitor_name, signal_type, state, value, unit, estimated, comparator, threshold, team_id, service, env } = event;
+    return { monitor_name, signal_type, state, value, unit, estimated, comparator, threshold, team_id, service, env,
+      from: from.toISOString(), to: to.toISOString(), rule: event.evidence ?? null };
+  }
+
+  @Get(':id/recheck') async recheck(@Tenant() scope: TenantScope, @Param('id') id: string) {
+    const event = this.requireEvent(scope, id);
+    if (!event.evidence) throw new NotFoundException('The evaluated rule was not recorded for this alert.');
+    const { from, to } = evaluationWindow(event);
+    try {
+      const { query, aggregation, field, metric_name } = event.evidence;
+      const { value, unit, estimated } = await this.adapters.get(event.signal_type).measure(
+        { query, aggregation, field, metric_name, signal_type: event.signal_type,
+          scope: monitorSignalScope(scope.tenantSlug, event.evidence) }, from, to);
+      return { value, unit, estimated };
+    } catch (error) {
+      if (error instanceof NoDataError) return { value: null };
+      throw new ServiceUnavailableException('Historical telemetry could not be rechecked.');
+    }
   }
 
   @Get(':id/triage') details(@Tenant() scope: TenantScope, @Param('id') id: string) {
@@ -43,9 +72,15 @@ export class AlertsController {
     return next;
   }
 
-  private requireFiring(scope: TenantScope, id: string) {
+  private requireEvent(scope: TenantScope, id: string) {
     const event = this.store.monitorRepository.history.event(scope.tenantSlug, id);
-    if (!event || event.state !== 'FIRING') throw new NotFoundException('Firing alert not found.');
+    if (!event) throw new NotFoundException('Alert not found.');
+    return event;
+  }
+
+  private requireFiring(scope: TenantScope, id: string) {
+    const event = this.requireEvent(scope, id);
+    if (event.state !== 'FIRING') throw new NotFoundException('Firing alert not found.');
     if (!this.canManage(scope, event))
       throw new ForbiddenException('Only this team or an organization administrator can manage this alert.');
     return event;
@@ -53,6 +88,17 @@ export class AlertsController {
 
   private canManage(scope: TenantScope, event: AlertEvent) {
     return scope.role === 'admin' || !event.team_id || event.team_id === scope.teamId;
+  }
+
+  private importHistory(org: string, monitor?: string) {
+    if (monitor) this.store.monitorRepository.history.load(org, monitor);
+    else this.store.monitorRepository.records(org);
+  }
+
+  private summarize<T extends HistoricalAlertEvent>(scope: TenantScope, item: T) {
+    if (!('triage' in item) || !item.triage) return item;
+    const { triage, ...event } = item;
+    return this.canManage(scope, item) ? { ...event, triage: { ...triage, notes: [] } } : event;
   }
 
   private assignees(scope: TenantScope, event: AlertEvent) {

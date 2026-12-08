@@ -4,6 +4,7 @@ import type { AlertEvent, Monitor, MonitorRuntime } from './monitor.model';
 import type { MonitorRepository } from './monitor.repository';
 import { MonitorAlertHistory, type HistoryOptions } from './monitor-alert-history';
 import { configurationRuntime } from './monitor-state';
+import { captureAlertRule, type StoredAlertEvent } from './alert-evidence';
 
 export class SqliteMonitorRepository implements MonitorRepository {
   readonly history: MonitorAlertHistory;
@@ -61,7 +62,7 @@ export class SqliteMonitorRepository implements MonitorRepository {
       const current = this.find(org, expected.id);
       if (!this.canCommit(current, expected)) return false;
       this.save(org, { ...current!, runtime });
-      if (event) this.insertEvent(org, event);
+      if (event) this.insertEvent(org, { ...event, evidence: captureAlertRule(expected, runtime.warnings) });
       return true;
     });
   }
@@ -92,7 +93,7 @@ export class SqliteMonitorRepository implements MonitorRepository {
       && (current.runtime?.revision ?? 0) === (expected.runtime?.revision ?? 0);
   }
 
-  private insertEvent(org: string, event: AlertEvent): void {
+  private insertEvent(org: string, event: StoredAlertEvent): void {
     this.db.prepare('INSERT INTO monitor_alert_events (org,id,monitor_id,transition_revision,fired_at,body) VALUES (?, ?, ?, ?, ?, ?)')
       .run(org, event.id, event.monitor_id, event.transition_revision, event.fired_at, JSON.stringify(event));
   }

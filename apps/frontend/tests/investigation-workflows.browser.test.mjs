@@ -61,6 +61,11 @@ test('the default monitor editor previews and saves the canonical rule and opens
     const request = await browser.evaluate("window.__requests.find(request => request.url === '/monitors' && request.method === 'post')");
     assert.equal(JSON.parse(request.body).signal_type, 'LOG');
     assert.equal(JSON.parse(request.body).query, '');
+    const evidenceLink = await browser.evaluate("document.querySelector('[role=dialog] a').href");
+    assert.equal(new URL(evidenceLink).pathname, '/org/demo/alerts');
+    assert.equal(new URL(evidenceLink).searchParams.get('alert'), 'alert-a');
+    await browser.evaluate("document.querySelector('[role=dialog] a').click()");
+    await browser.wait("document.querySelector('[role=dialog]')?.textContent.includes('The original rule was not recorded for this alert.')");
     assert.equal(await browser.evaluate("document.querySelector('[role=dialog] a').pathname"), '/org/demo/logs');
   } finally {
     await browser.close();

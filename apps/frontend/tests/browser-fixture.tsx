@@ -22,6 +22,12 @@ let canonicalMonitor: Record<string, unknown> | undefined;
 let createdLegacyMonitor: Record<string, unknown> | undefined;
 const teamFlow = scenario === 'team-flow';
 const operations = scenario === 'operations';
+const inbox = scenario === 'alert-inbox';
+const fixtureAlert = {
+  id: 'alert-a', monitor_id: 'canonical-a', monitor_name: 'Fixture alert', signal_type: 'LOG',
+  state: 'FIRING', value: 15, threshold: 10, window_seconds: 300, unit: 'logs',
+  fired_at: '2026-10-13T00:00:00Z', team_id: 'platform', service: 'api', env: 'dev',
+};
 let destination: string | null = null;
 const tests: Record<string, string>[] = [];
 const maintenance: Record<string, string>[] = [];
@@ -111,11 +117,19 @@ api.defaults.adapter = async (config) => {
   else if (config.url === '/ingestion-status') data = [
     { signal: 'logs', latest: String(Date.now()) }, { signal: 'traces', latest: null }, { signal: 'metrics', latest: null },
   ];
-  else if (config.url === '/alerts') data = { items: [{
-    id: 'alert-a', monitor_id: 'canonical-a', monitor_name: 'Fixture alert', signal_type: 'LOG',
-    state: 'FIRING', value: 15, threshold: 10, window_seconds: 300, unit: 'logs',
-    fired_at: '2026-10-13T00:00:00Z', team_id: 'platform', service: 'api', env: 'dev',
-  }], next_offset: null };
+  else if (config.url === '/alerts') data = { items: [fixtureAlert], next_offset: null };
+  else if (config.url === '/alerts/inbox') data = {
+    items: config.params.view === 'assigned' ? [] : config.params.view === 'delivery-failed' ? [{
+      ...fixtureAlert, inbox_state: 'RECOVERED',
+      recovery: { id: 'alert-b', fired_at: '2026-10-13T00:05:00Z', notification: { status: 'FAILED' } },
+    }] : [{ ...fixtureAlert, inbox_state: 'OPEN', ...(operations && { triage }) }], next_offset: null,
+  };
+  else if (config.url === '/alerts/alert-a/evidence') data = {
+    ...fixtureAlert, comparator: 'GT', from: '2026-10-12T23:55:00Z', to: fixtureAlert.fired_at, rule: inbox ? {
+      aggregation: 'COUNT', query: 'severity_text:ERROR http.status_code:503', service: 'api', env: 'dev',
+    } : null,
+  };
+  else if (inbox && config.url === '/alerts/alert-a/recheck') data = { value: 8, unit: 'logs', estimated: false };
   else if ((scenario === 'canonical' || teamFlow || operations) && config.url === '/monitors/preview' && config.method === 'post')
     data = { state: 'FIRING', operational_status: 'OK', value: 15, unit: 'logs' };
   else if ((scenario === 'canonical' || teamFlow) && config.url === '/monitors' && config.method === 'post') {
