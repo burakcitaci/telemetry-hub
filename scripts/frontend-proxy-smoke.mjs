@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { launchBrowser } from '../apps/frontend/tests/browser-harness.mjs';
+import { checkFrontendLogin } from './fixtures/frontend-browser.mjs';
 
 const image = process.argv[2] || 'telemetry-hub-frontend-check';
 const network = `telemetry-frontend-check-${randomUUID()}`;
@@ -45,21 +46,7 @@ try {
   await browser.wait(
     "location.hostname === 'localhost' && Boolean(document.getElementById('email'))",
   );
-  await fillLogin(browser);
-  await browser.wait(
-    "location.pathname.startsWith('/org/demo/') && document.body.innerText.includes('Log out')",
-  );
-  assert.equal(
-    await browser.evaluate("fetch('/api/auth/session',{credentials:'include'}).then(r=>r.status)"),
-    200,
-  );
-  const origins = await browser.evaluate(
-    "performance.getEntriesByType('resource').filter(item=>item.name.includes('/api/')).map(item=>new URL(item.name).origin)",
-  );
-  assert.ok(
-    origins.length > 0 && origins.every((value) => value === origin),
-    'All production API requests must use the dashboard origin',
-  );
+  await checkFrontendLogin(browser, origin);
   console.log(
     '127.0.0.1 redirect, preserved port/path/query, browser login, Secure-cookie session and same-origin API requests passed.',
   );
@@ -71,14 +58,6 @@ try {
       spawnSync('docker', ['rm', '-f', name], { windowsHide: true, stdio: 'ignore' });
     spawnSync('docker', ['network', 'rm', network], { windowsHide: true, stdio: 'ignore' });
   }
-}
-
-async function fillLogin(browser) {
-  await browser.evaluate(`const values={tenantSlug:'demo',email:'smoke@example.test',password:'smoke-password-1234'};
-    for(const [id,value] of Object.entries(values)){const input=document.getElementById(id);
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);
-      input.dispatchEvent(new Event('input',{bubbles:true}));}`);
-  await browser.evaluate("document.querySelector('form').requestSubmit()");
 }
 
 async function waitForFrontend(origin) {

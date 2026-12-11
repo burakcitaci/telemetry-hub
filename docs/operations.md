@@ -34,6 +34,13 @@ Remove-Item Env:TEST_KIND_CLICKHOUSE
 
 ## TASK-OPS-2 — Browser and server settings
 
+Run `yarn dev:frontend:demo` to work on the dashboard with a read-only API fixture.
+The demo binds to localhost and prints its URL and sign-in details.
+`yarn test:frontend:smoke` runs the same host setup on ephemeral ports and verifies
+browser login, session cookies, and same-origin API requests. Both commands use
+Node and Vite. The CI application job runs this smoke check and the container job
+checks the packaged nginx proxy and its redirect independently.
+
 `VITE_BACKEND_URL` is read at frontend build time and supplies the common HTTP/SSE
 origin. The standalone development default remains `http://localhost:3001`. Docker uses `VITE_BACKEND_URL=/`
 for relative HTTP/SSE paths through the frontend proxy. Trailing slashes are removed.

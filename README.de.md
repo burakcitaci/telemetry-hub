@@ -5,6 +5,12 @@
 Eine lokale Observability-Plattform für **Logs, Traces, Metriken, Services und Monitore**.
 Anwendungen senden OpenTelemetry; Benutzer, Teams und Ingestion-Keys verwaltest du im Dashboard.
 
+## Frontend-Entwicklung
+
+Mit Node.js 24 und installierten Workspace-Abhängigkeiten startet `yarn dev:frontend:demo` ein schreibgeschütztes Dashboard mit lokaler Test-API. Docker und Kubernetes werden dafür nicht benötigt. Der Befehl zeigt die URL und Demo-Zugangsdaten an.
+
+`yarn dev:frontend` verbindet das Dashboard mit einem echten Backend. Setze `VITE_BACKEND_URL` auf dessen Origin, wenn dieser von `http://localhost:3001` abweicht. Details stehen im [Betriebshandbuch](docs/operations.md#task-ops-2--browser-and-server-settings).
+
 ## Erstinstallation
 
 Benötigt werden [Git](https://git-scm.com/downloads), [Node.js 24+](https://nodejs.org/en/download/),

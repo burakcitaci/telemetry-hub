@@ -5,6 +5,12 @@
 A local observability platform for **logs, traces, metrics, services, and monitors**.
 Connect applications using standard OpenTelemetry and manage users, teams, and ingestion keys in the dashboard.
 
+## Frontend development
+
+With Node.js 24 and the workspace dependencies installed, run `yarn dev:frontend:demo` for a read-only dashboard using a local API fixture. It needs no Docker or Kubernetes. The command prints the URL and demo sign-in details.
+
+Use `yarn dev:frontend` with a real backend. Set `VITE_BACKEND_URL` to its origin when it differs from `http://localhost:3001`. See the [browser and server settings](docs/operations.md#task-ops-2--browser-and-server-settings).
+
 ## First installation
 
 Install [Git](https://git-scm.com/downloads), [Node.js 24+](https://nodejs.org/en/download/),

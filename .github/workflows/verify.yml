@@ -22,11 +22,12 @@ jobs:
       - run: yarn verify
         env:
           TEST_KIND_CLICKHOUSE: '0'
-      - run: docker build -f apps/frontend/Dockerfile -t telemetry-hub-frontend-check .
-      - run: node scripts/frontend-proxy-smoke.mjs telemetry-hub-frontend-check
+      - run: yarn test:frontend:smoke
   container:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      TEST_BROWSER: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v5
       - run: docker build -f apps/backend/Dockerfile -t telemetry-hub-check .
@@ -37,3 +38,5 @@ jobs:
       - run: node scripts/container-smoke.mjs telemetry-hub-check
       - name: Verify OTLP ingestion, historical search and monitor transition
         run: node scripts/telemetry-journey.mjs telemetry-hub-check
+      - run: docker build -f apps/frontend/Dockerfile -t telemetry-hub-frontend-check .
+      - run: node scripts/frontend-proxy-smoke.mjs telemetry-hub-frontend-check
