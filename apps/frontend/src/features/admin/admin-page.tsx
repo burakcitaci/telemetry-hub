@@ -33,15 +33,15 @@ function AdminRoutes({ tenant }: { tenant: string }) {
   const overview = location.pathname.replace(/\/$/, '') === basePath;
 
   return (
-    <main>
-      <FeaturePage>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+    <main className="min-w-0">
+      <FeaturePage className="@container/admin">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground wrap-anywhere">
           {!overview && (
             <Link
               to={{ pathname: basePath, search }}
-              className="inline-flex items-center gap-2 rounded-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-9 items-center gap-2 rounded-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <ArrowLeft className="size-4" aria-hidden="true" />
+              <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
               {t('admin.title')}
             </Link>
           )}

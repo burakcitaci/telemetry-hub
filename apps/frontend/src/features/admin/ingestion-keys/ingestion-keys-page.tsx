@@ -86,11 +86,11 @@ export default function IngestionKeysPage({
         }}
       >
         {availableTeams.length > 1 && (
-          <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+          <label className="grid w-full min-w-0 gap-1.5 text-sm @2xl/admin:inline-flex @2xl/admin:w-auto @2xl/admin:items-center">
             <span>{t('admin.newKeyTeam')}</span>
             <select
               name="keyOwner"
-              className={`${FIELD} h-9 w-auto max-w-full px-2`}
+              className={`${FIELD} h-11 px-2 @2xl/admin:h-9`}
               value={teamId ?? ''}
               disabled={action.busy}
               onChange={(event) => setSelectedTeam(event.target.value)}

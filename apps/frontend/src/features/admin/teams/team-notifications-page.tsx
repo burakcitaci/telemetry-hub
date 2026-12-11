@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { api } from '@/shared/api/client';
-import { FeatureHeader } from '@/shared/components/feature-header';
 import { FeaturePanel } from '@/shared/components/feature-layout';
 import { QueryError, ViewSkeleton } from '@/shared/components/view-skeleton';
 import { platformFilterSearch } from '@/shared/lib/platform-filters';
-import { ActionFeedback } from '../admin-layout';
+import { ActionFeedback, AdminPageHeader } from '../admin-layout';
+import { FIELD } from '../presentation';
 import { useAdminAction, useAdminResource } from '../use-admin-data';
 
 interface Routing {
@@ -23,9 +23,9 @@ export default function TeamNotificationsPage() {
   const teamPath = '/teams/' + encodeURIComponent(teamId);
   return (
     <>
-      <FeatureHeader title={t('admin.teamNotifications')} description={teamId}>
+      <AdminPageHeader title={t('admin.teamNotifications')} description={teamId}>
         <Link
-          className="text-sm underline underline-offset-4"
+          className="inline-flex min-h-9 items-center text-sm underline underline-offset-4"
           to={{
             pathname: '/org/' + tenant + '/admin' + teamPath,
             search: platformFilterSearch(search),
@@ -33,7 +33,7 @@ export default function TeamNotificationsPage() {
         >
           {t('admin.backToTeam')}
         </Link>
-      </FeatureHeader>
+      </AdminPageHeader>
       <NotificationSettings key={teamId} endpoint={'/admin' + teamPath + '/notifications'} />
     </>
   );
@@ -68,7 +68,7 @@ function NotificationSettings({ endpoint }: { endpoint: string }) {
   }
 
   return (
-    <FeaturePanel className="space-y-4 p-4">
+    <FeaturePanel className="max-w-2xl space-y-4 rounded-lg border border-border p-3 @sm/admin:p-4">
       <RoutingForm
         key={routing.data.destination ?? ''}
         routing={routing.data}
@@ -110,7 +110,7 @@ function RoutingForm({
             value={selected}
             disabled={busy}
             onChange={(event) => setSelected(event.target.value)}
-            className="mt-1 block h-9 w-full rounded-md border bg-background px-2"
+            className={FIELD + ' mt-1 block h-11 px-2 @md:h-9'}
           >
             <option value="">Deployment default</option>
             {routing.destination && !routing.options.includes(routing.destination) && (
@@ -128,7 +128,7 @@ function RoutingForm({
             No named webhook destinations are configured for this organization.
           </p>
         )}
-        <div className="flex flex-wrap gap-2">
+        <div className="grid gap-2 @md:flex @md:flex-wrap [&>button]:h-auto [&>button]:min-h-11 [&>button]:whitespace-normal @md:[&>button]:min-h-9">
           <Button type="submit" size="sm" disabled={busy || !available}>
             Save routing
           </Button>
@@ -146,7 +146,7 @@ function RoutingForm({
         </div>
       </form>
       {!!routing.tests.length && (
-        <ul className="space-y-1 text-xs" aria-label="Test delivery history">
+        <ul className="space-y-1 text-xs wrap-anywhere" aria-label="Test delivery history">
           {routing.tests.map((receipt) => (
             <li key={receipt.id}>
               {new Date(receipt.at).toLocaleString()} · {receipt.destination} · {receipt.status}

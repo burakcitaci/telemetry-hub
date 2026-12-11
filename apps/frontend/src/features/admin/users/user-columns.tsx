@@ -1,9 +1,9 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
 import { Button } from '@/components/ui/button';
-import { DataTableColumnHeader } from '@/shared/components/data-table';
 import { Badge } from '@/components/ui/badge';
 import type { Team, User } from '../presentation';
+import { AdminTableActions } from '../admin-table';
 
 interface UserColumnOptions {
   t: TFunction;
@@ -24,17 +24,15 @@ export function userColumns({
     {
       accessorKey: 'email',
       size: 240,
-      header: ({ column }) => <DataTableColumnHeader column={column} title={t('auth.email')} />,
+      header: t('auth.email'),
       cell: ({ row }) => (
-        <span className="block truncate font-medium" title={row.original.email}>
-          {row.original.email}
-        </span>
+        <span className="block font-medium wrap-anywhere">{row.original.email}</span>
       ),
     },
     {
       accessorKey: 'role',
       size: 110,
-      header: ({ column }) => <DataTableColumnHeader column={column} title={t('admin.role')} />,
+      header: t('admin.role'),
       cell: ({ row }) => (
         <Badge variant={row.original.role === 'admin' ? 'secondary' : 'outline'}>
           {t(row.original.role === 'admin' ? 'admin.orgAdmin' : 'admin.member')}
@@ -43,15 +41,11 @@ export function userColumns({
     },
     {
       accessorKey: 'teamId',
-      header: ({ column }) => <DataTableColumnHeader column={column} title={t('admin.team')} />,
+      header: t('admin.team'),
       cell: ({ row }) => {
         const name =
           teams?.find((team) => team.id === row.original.teamId)?.name ?? row.original.teamId;
-        return (
-          <span className="block truncate" title={name}>
-            {name ?? '—'}
-          </span>
-        );
+        return <span className="block wrap-anywhere">{name ?? '—'}</span>;
       },
     },
     {
@@ -60,12 +54,12 @@ export function userColumns({
       header: () => <span className="sr-only">{t('admin.actions')}</span>,
       enableHiding: false,
       cell: ({ row: { original: user } }) => (
-        <div className="flex justify-end">
+        <AdminTableActions>
           <Button
             id={`edit-user-${user.id}`}
             size="sm"
             variant="ghost"
-            className="h-7 text-xs"
+            className="text-xs"
             disabled={busy || !teams}
             onClick={(event) => onEdit(event.currentTarget, user)}
           >
@@ -74,13 +68,13 @@ export function userColumns({
           <Button
             size="sm"
             variant="ghost"
-            className="h-7 text-xs text-destructive"
+            className="text-xs text-destructive"
             disabled={busy}
             onClick={() => onDelete(user)}
           >
             {t('admin.delete')}
           </Button>
-        </div>
+        </AdminTableActions>
       ),
     },
   ];

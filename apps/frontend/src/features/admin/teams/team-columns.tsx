@@ -1,10 +1,10 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
 import { Button } from '@/components/ui/button';
-import { DataTableColumnHeader } from '@/shared/components/data-table';
 import { Link } from 'react-router-dom';
 import { platformFilterSearch } from '@/shared/lib/platform-filters';
 import type { Team, User } from '../presentation';
+import { AdminTableActions } from '../admin-table';
 
 interface TeamColumnOptions {
   t: TFunction;
@@ -29,11 +29,10 @@ export function teamColumns({
     {
       accessorKey: 'name',
       size: 220,
-      header: ({ column }) => <DataTableColumnHeader column={column} title={t('admin.teamName')} />,
+      header: t('admin.teamName'),
       cell: ({ row }) => (
         <Link
-          className="block truncate font-medium underline-offset-4 hover:underline"
-          title={row.original.name}
+          className="block font-medium text-primary wrap-anywhere underline-offset-4 hover:underline"
           to={base + '/admin/teams/' + encodeURIComponent(row.original.id)}
         >
           {row.original.name}
@@ -42,9 +41,9 @@ export function teamColumns({
     },
     {
       accessorKey: 'id',
-      header: ({ column }) => <DataTableColumnHeader column={column} title={t('admin.teamSlug')} />,
+      header: t('admin.teamSlug'),
       cell: ({ row }) => (
-        <span className="block truncate font-mono text-muted-foreground" title={row.original.id}>
+        <span className="block font-mono text-muted-foreground wrap-anywhere">
           {row.original.id}
         </span>
       ),
@@ -52,7 +51,7 @@ export function teamColumns({
     {
       id: 'members',
       size: 100,
-      header: () => t('admin.members'),
+      header: t('admin.members'),
       cell: ({ row }) =>
         users ? users.filter((user) => user.teamId === row.original.id).length : '—',
     },
@@ -62,7 +61,7 @@ export function teamColumns({
       header: () => <span className="sr-only">{t('admin.actions')}</span>,
       enableHiding: false,
       cell: ({ row }) => (
-        <div className="flex flex-wrap justify-end gap-1">
+        <AdminTableActions>
           <Button size="sm" variant="ghost" asChild>
             <Link
               to={{
@@ -95,13 +94,13 @@ export function teamColumns({
           <Button
             size="sm"
             variant="ghost"
-            className="h-7 text-xs text-destructive"
+            className="text-xs text-destructive"
             disabled={busy}
             onClick={() => onDelete(row.original)}
           >
             {t('admin.delete')}
           </Button>
-        </div>
+        </AdminTableActions>
       ),
     },
   ];

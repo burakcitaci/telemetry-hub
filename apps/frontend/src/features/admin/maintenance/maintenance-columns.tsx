@@ -1,7 +1,7 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
 import { Button } from '@/components/ui/button';
-import { DataTableColumnHeader } from '@/shared/components/data-table';
+import { AdminTableActions } from '../admin-table';
 
 export interface MaintenanceWindow {
   id: string;
@@ -40,57 +40,39 @@ export function maintenanceColumns({
     {
       accessorKey: 'name',
       size: 180,
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={t('admin.maintenanceName')} />
-      ),
+      header: t('admin.maintenanceName'),
       cell: ({ row }) => (
-        <span className="block truncate font-medium" title={row.original.name}>
-          {row.original.name}
-        </span>
+        <span className="block font-medium wrap-anywhere">{row.original.name}</span>
       ),
     },
     {
       id: 'team',
       accessorFn: (item) => item.team_id || t('admin.anyMaintenanceTeam'),
-      header: ({ column }) => <DataTableColumnHeader column={column} title={t('admin.team')} />,
+      header: t('admin.team'),
       cell: ({ getValue }) => {
         const team = getValue<string>();
-        return (
-          <span className="block truncate" title={team}>
-            {team}
-          </span>
-        );
+        return <span className="block wrap-anywhere">{team}</span>;
       },
     },
     {
       id: 'service',
       accessorFn: (item) => item.service || t('admin.anyMaintenanceService'),
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={t('admin.maintenanceService')} />
-      ),
+      header: t('admin.maintenanceService'),
       cell: ({ getValue }) => {
         const service = getValue<string>();
-        return (
-          <span className="block truncate" title={service}>
-            {service}
-          </span>
-        );
+        return <span className="block wrap-anywhere">{service}</span>;
       },
     },
     {
       id: 'start',
       accessorFn: (item) => Date.parse(item.starts_at),
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={t('admin.maintenanceStart')} />
-      ),
+      header: t('admin.maintenanceStart'),
       cell: ({ getValue }) => formatDate(getValue<number>()),
     },
     {
       id: 'end',
       accessorFn: (item) => Date.parse(item.ends_at),
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={t('admin.maintenanceEnd')} />
-      ),
+      header: t('admin.maintenanceEnd'),
       cell: ({ getValue }) => formatDate(getValue<number>()),
     },
     {
@@ -108,17 +90,17 @@ export function maintenanceColumns({
         const status = windowStatus(item, now);
         if (status === 'cancelled' || status === 'ended') return null;
         return (
-          <div className="flex justify-end">
+          <AdminTableActions>
             <Button
               size="sm"
               variant="ghost"
-              className="h-7 text-xs text-destructive"
+              className="text-xs text-destructive"
               disabled={busy}
               onClick={() => onCancel(item)}
             >
               {t('admin.cancelWindow')}
             </Button>
-          </div>
+          </AdminTableActions>
         );
       },
     },

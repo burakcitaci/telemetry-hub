@@ -42,6 +42,14 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
+import {
+  DataTableCards,
+  DataTableSortMenu,
+  columnLabel,
+  type CompactTableColumns,
+} from './data-table-compact';
+
+const MIN_TABULAR_WIDTH = 520;
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -58,6 +66,7 @@ interface DataTableProps<TData, TValue> {
   onSearchChange?: (value: string) => void;
   onRowClick?: (row: TData) => void;
   density?: 'default' | 'telemetry';
+  compactRows?: CompactTableColumns;
 }
 
 export function DataTable<TData, TValue>({
@@ -75,13 +84,13 @@ export function DataTable<TData, TValue>({
   onSearchChange,
   onRowClick,
   density = 'default',
+  compactRows,
 }: DataTableProps<TData, TValue>) {
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const [availableWidth, setAvailableWidth] = React.useState<number>();
   const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-    [],
-  );
-  const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>({});
+  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
+  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
   const [internalGlobalFilter, setInternalGlobalFilter] = React.useState('');
   const globalFilter = searchValue ?? internalGlobalFilter;
@@ -89,6 +98,7 @@ export function DataTable<TData, TValue>({
     pageIndex: 0,
     pageSize,
   });
+  const hasCompactLayout = compactRows !== undefined && !onRowClick;
 
   React.useEffect(() => {
     setPagination({
@@ -97,23 +107,29 @@ export function DataTable<TData, TValue>({
     });
   }, [pageSize]);
 
+  React.useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!hasCompactLayout || !container) return;
+    setAvailableWidth(container.clientWidth);
+    const observer = new ResizeObserver(() => setAvailableWidth(container.clientWidth));
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [hasCompactLayout]);
+
   const table = useReactTable({
     data,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: enablePagination
-      ? getPaginationRowModel()
-      : undefined,
+    getPaginationRowModel: enablePagination ? getPaginationRowModel() : undefined,
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
     onPaginationChange: setPagination,
     onGlobalFilterChange: (value) => {
-      const nextValue =
-        typeof value === 'function' ? value(globalFilter) : value;
+      const nextValue = typeof value === 'function' ? value(globalFilter) : value;
       if (onSearchChange) onSearchChange(nextValue);
       else setInternalGlobalFilter(nextValue);
     },
@@ -131,27 +147,48 @@ export function DataTable<TData, TValue>({
     },
   });
 
-  return (
-    <div className={cn('w-full min-w-0 max-w-full', density === 'telemetry' && 'text-xs tracking-tight')}>
-      {enableSearch && (
-        <div className="flex min-w-0 flex-wrap items-center gap-2 px-0 py-2">
-          <Input
-            aria-label={searchPlaceholder}
-            placeholder={searchPlaceholder}
-            maxLength={serverOrdered ? 255 : undefined}
-            value={globalFilter ?? ''}
-            onChange={(event) => {
-              const value = event.target.value;
-              if (onSearchChange) onSearchChange(value);
-              else setInternalGlobalFilter(value);
-            }}
-            className="min-w-0 flex-1 basis-40 max-w-sm rounded-md border-input focus-visible:ring-ring"
-          />
+  const showCards =
+    hasCompactLayout &&
+    availableWidth !== undefined &&
+    availableWidth < Math.max(MIN_TABULAR_WIDTH, table.getTotalSize() + 2);
 
+  return (
+    <div
+      ref={containerRef}
+      className={cn(
+        'w-full min-w-0 max-w-full',
+        density === 'telemetry' && 'text-xs tracking-tight',
+      )}
+    >
+      {(enableSearch || showCards) && (
+        <div className="flex min-w-0 flex-wrap items-center gap-2 px-0 py-2 empty:hidden">
+          {enableSearch && (
+            <Input
+              aria-label={searchPlaceholder}
+              placeholder={searchPlaceholder}
+              maxLength={serverOrdered ? 255 : undefined}
+              value={globalFilter ?? ''}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (onSearchChange) onSearchChange(value);
+                else setInternalGlobalFilter(value);
+              }}
+              className={cn(
+                'min-w-0 flex-1 basis-40 max-w-sm rounded-md border-input focus-visible:ring-ring',
+                showCards && 'h-10 max-w-none basis-52',
+              )}
+            />
+          )}
+
+          {showCards && <DataTableSortMenu table={table} />}
           {enableColumnVisibility && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="ml-auto">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className={cn('ml-auto', showCards && 'h-10')}
+                >
                   Columns <ChevronDown />
                 </Button>
               </DropdownMenuTrigger>
@@ -165,11 +202,9 @@ export function DataTable<TData, TValue>({
                         key={column.id}
                         className="capitalize"
                         checked={column.getIsVisible()}
-                        onCheckedChange={(value: boolean) =>
-                          column.toggleVisibility(!!value)
-                        }
+                        onCheckedChange={(value: boolean) => column.toggleVisibility(!!value)}
                       >
-                        {column.id}
+                        {compactRows ? columnLabel(column) : column.id}
                       </DropdownMenuCheckboxItem>
                     );
                   })}
@@ -178,76 +213,105 @@ export function DataTable<TData, TValue>({
           )}
         </div>
       )}
-      <div className="w-full min-w-0 max-w-full overflow-hidden rounded-md border border-border">
-        <Table style={{ minWidth: table.getTotalSize() }} className={cn('table-fixed', density === 'telemetry' && 'text-xs tracking-tight')}>
-          <colgroup>
-            {table.getVisibleLeafColumns().map(column => <col key={column.id} style={{ width: column.getSize() }} />)}
-          </colgroup>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} className="h-8">
-                {headerGroup.headers.map((header) => {
-                  return (
-                    <TableHead key={header.id} colSpan={header.colSpan} className="min-w-0 whitespace-nowrap px-2 py-0">
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext(),
-                          )}
-                    </TableHead>
-                  );
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && 'selected'}
-                  tabIndex={onRowClick ? 0 : undefined}
-                  role={onRowClick ? 'button' : undefined}
-                  className={cn('border-b border-border/40', density === 'telemetry' && 'odd:bg-muted/40', onRowClick && 'cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset')}
-                  onClick={(event) => {
-                    const action = (event.target as Element).closest('a,button,input,select,textarea,label,[role="button"],[role="checkbox"],[contenteditable="true"]');
-                    if (action && action !== event.currentTarget) return;
-                    onRowClick?.(row.original);
-                  }}
-                  onKeyDown={(event) => {
-                    if (!onRowClick || (event.key !== 'Enter' && event.key !== ' ')) return;
-                    const action = (event.target as Element).closest('a,button,input,select,textarea,label,[role="button"],[role="checkbox"],[contenteditable="true"]');
-                    if (action && action !== event.currentTarget) return;
-                    event.preventDefault();
-                    if (!event.repeat) onRowClick(row.original);
-                  }}
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id} className="px-2 py-1">
-                      <div className="min-w-0 max-w-full overflow-hidden">
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
-                        )}
-                      </div>
-                    </TableCell>
-                  ))}
+      {showCards ? (
+        <DataTableCards
+          rows={table.getRowModel().rows}
+          columns={compactRows}
+          emptyMessage={emptyMessage}
+        />
+      ) : (
+        <div className="w-full min-w-0 max-w-full overflow-hidden rounded-md border border-border">
+          <Table
+            style={{ minWidth: table.getTotalSize() }}
+            className={cn('table-fixed', density === 'telemetry' && 'text-xs tracking-tight')}
+          >
+            <colgroup>
+              {table.getVisibleLeafColumns().map((column) => (
+                <col key={column.id} style={{ width: column.getSize() }} />
+              ))}
+            </colgroup>
+            <TableHeader>
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow key={headerGroup.id} className="h-8">
+                  {headerGroup.headers.map((header) => {
+                    const sort = header.column.getIsSorted();
+                    const definition = header.column.columnDef.header;
+                    const content =
+                      compactRows &&
+                      typeof definition === 'string' &&
+                      header.column.getCanSort() ? (
+                        <DataTableColumnHeader column={header.column} title={definition} />
+                      ) : (
+                        flexRender(definition, header.getContext())
+                      );
+                    return (
+                      <TableHead
+                        key={header.id}
+                        colSpan={header.colSpan}
+                        aria-sort={sort ? (sort === 'asc' ? 'ascending' : 'descending') : undefined}
+                        className="min-w-0 whitespace-nowrap px-2 py-0"
+                      >
+                        {!header.isPlaceholder && content}
+                      </TableHead>
+                    );
+                  })}
                 </TableRow>
-              ))
-            ) : emptyMessage != null ? (
-              <TableRow>
-                <TableCell
-                  colSpan={Math.max(table.getVisibleLeafColumns().length, 1)}
-                  className="h-24 text-center"
-                >
-                  {emptyMessage}
-                </TableCell>
-              </TableRow>
-            ) : null}
-          </TableBody>
-        </Table>
-      </div>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {table.getRowModel().rows?.length ? (
+                table.getRowModel().rows.map((row) => (
+                  <TableRow
+                    key={row.id}
+                    data-state={row.getIsSelected() && 'selected'}
+                    tabIndex={onRowClick ? 0 : undefined}
+                    role={onRowClick ? 'button' : undefined}
+                    className={cn(
+                      'border-b border-border/40',
+                      density === 'telemetry' && 'odd:bg-muted/40',
+                      onRowClick &&
+                        'cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                    )}
+                    onClick={(event) => {
+                      const action = (event.target as Element).closest(
+                        'a,button,input,select,textarea,label,[role="button"],[role="checkbox"],[contenteditable="true"]',
+                      );
+                      if (action && action !== event.currentTarget) return;
+                      onRowClick?.(row.original);
+                    }}
+                    onKeyDown={(event) => {
+                      if (!onRowClick || (event.key !== 'Enter' && event.key !== ' ')) return;
+                      const action = (event.target as Element).closest(
+                        'a,button,input,select,textarea,label,[role="button"],[role="checkbox"],[contenteditable="true"]',
+                      );
+                      if (action && action !== event.currentTarget) return;
+                      event.preventDefault();
+                      if (!event.repeat) onRowClick(row.original);
+                    }}
+                  >
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell key={cell.id} className="px-2 py-1">
+                        <div className="min-w-0 max-w-full overflow-hidden">
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </div>
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : emptyMessage != null ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={Math.max(table.getVisibleLeafColumns().length, 1)}
+                    className="h-24 text-center"
+                  >
+                    {emptyMessage}
+                  </TableCell>
+                </TableRow>
+              ) : null}
+            </TableBody>
+          </Table>
+        </div>
+      )}
       {enablePagination && (
         <div className="flex flex-wrap items-center justify-end gap-2 py-4">
           {enableRowSelection && (
@@ -256,7 +320,7 @@ export function DataTable<TData, TValue>({
               {table.getFilteredRowModel().rows.length} row(s) selected.
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className={cn('flex flex-wrap items-center gap-2', showCards && 'w-full')}>
             <span className="text-sm text-muted-foreground">Rows</span>
             <Select
               value={pagination.pageSize.toString()}
@@ -265,7 +329,10 @@ export function DataTable<TData, TValue>({
                 table.setPageSize(newPageSize);
               }}
             >
-              <SelectTrigger className="h-8 w-[70px]">
+              <SelectTrigger
+                aria-label="Rows per page"
+                className={cn('h-8 w-[70px]', showCards && 'h-10')}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent side="top">
@@ -277,13 +344,13 @@ export function DataTable<TData, TValue>({
               </SelectContent>
             </Select>
             <span className="whitespace-nowrap text-sm text-muted-foreground">
-              Page {pagination.pageIndex + 1} of{' '}
-              {Math.max(table.getPageCount(), 1)}
+              Page {pagination.pageIndex + 1} of {Math.max(table.getPageCount(), 1)}
             </span>
-            <div className="flex flex-wrap gap-2">
+            <div className={cn('flex flex-wrap gap-2', showCards && 'w-full')}>
               <Button
                 variant="outline"
                 size="sm"
+                className={showCards ? 'min-h-10 flex-1' : undefined}
                 onClick={() => table.previousPage()}
                 disabled={!table.getCanPreviousPage()}
               >
@@ -292,6 +359,7 @@ export function DataTable<TData, TValue>({
               <Button
                 variant="outline"
                 size="sm"
+                className={showCards ? 'min-h-10 flex-1' : undefined}
                 onClick={() => table.nextPage()}
                 disabled={!table.getCanNextPage()}
               >
@@ -316,11 +384,7 @@ export function DataTableColumnHeader<TData, TValue>({
   className?: string;
 }) {
   if (!column.getCanSort()) {
-    return (
-      <div className={cn('flex h-8 items-center text-left', className)}>
-        {title}
-      </div>
-    );
+    return <div className={cn('flex h-8 items-center text-left', className)}>{title}</div>;
   }
 
   return (

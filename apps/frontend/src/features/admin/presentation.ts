@@ -1,7 +1,7 @@
 import axios from 'axios';
 import type { UserRole } from '@/features/auth/auth-context';
 
-export const FIELD = 'w-full rounded-md border border-input bg-background text-sm';
+export const FIELD = 'w-full min-w-0 max-w-full rounded-md border border-input bg-background text-sm';
 export const LABEL = 'text-sm font-medium';
 export interface Team {
   id: string;

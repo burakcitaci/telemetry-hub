@@ -50,7 +50,10 @@ export function FeatureHeader({
           {children}
         </div>
       )}
-      <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-2">
+      <div
+        data-slot="feature-header-actions"
+        className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-2"
+      >
         {actions}
         {timeRange && <CopyInvestigationLink />}
         {timeRange && onTimeRangeChange && (

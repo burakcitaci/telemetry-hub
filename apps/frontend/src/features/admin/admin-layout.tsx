@@ -10,7 +10,23 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { FeatureHeader } from '@/shared/components/feature-header';
+import { cn } from '@/lib/utils';
+import { FeatureHeader, type FeatureHeaderProps } from '@/shared/components/feature-header';
+
+export function AdminPageHeader({ className, ...props }: FeatureHeaderProps) {
+  return (
+    <FeatureHeader
+      {...props}
+      className={cn(
+        'wrap-anywhere @max-2xl/admin:flex-col @max-2xl/admin:items-stretch',
+        '@max-2xl/admin:[&>[data-slot=feature-header-actions]]:ml-0',
+        '@max-2xl/admin:[&>[data-slot=feature-header-actions]>*]:w-full',
+        '[&>[data-slot=feature-header-actions]:empty]:hidden',
+        className,
+      )}
+    />
+  );
+}
 
 interface AdminHeaderProps {
   title: string;
@@ -30,17 +46,22 @@ export function AdminHeader({
   onAction,
 }: AdminHeaderProps) {
   return (
-    <FeatureHeader
+    <AdminPageHeader
       title={title}
       description={description}
       actions={
-        <Button size="sm" disabled={disabled} onClick={(event) => onAction(event.currentTarget)}>
+        <Button
+          size="sm"
+          className="h-auto min-h-11 whitespace-normal @2xl/admin:min-h-9"
+          disabled={disabled}
+          onClick={(event) => onAction(event.currentTarget)}
+        >
           <Plus aria-hidden="true" /> {action}
         </Button>
       }
     >
       {children}
-    </FeatureHeader>
+    </AdminPageHeader>
   );
 }
 
@@ -92,7 +113,7 @@ export function AdminFormSheet({
       }}
     >
       <SheetContent
-        className="w-full max-w-full overflow-y-auto sm:max-w-md"
+        className="h-dvh w-full max-w-full overflow-x-hidden overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-md sm:p-6"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           triggerRef.current = returnFocus;
@@ -106,13 +127,13 @@ export function AdminFormSheet({
           target?.focus();
         }}
       >
-        <SheetHeader className="mb-6 pr-4 text-left">
+        <SheetHeader className="mb-4 pr-8 text-left wrap-anywhere sm:mb-6">
           <SheetTitle ref={titleRef} tabIndex={-1}>
             {title}
           </SheetTitle>
           <SheetDescription>{description}</SheetDescription>
         </SheetHeader>
-        <div className="space-y-4">
+        <div className="space-y-4 [&_input]:min-w-0 [&_input]:max-w-full">
           <ActionFeedback error={error} />
           {children}
         </div>
@@ -132,7 +153,7 @@ export function AdminFormActions({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+    <div className="grid grid-cols-2 gap-2 border-t border-border pt-4 sm:flex sm:flex-wrap sm:justify-end [&>button]:h-auto [&>button]:min-h-11 [&>button]:min-w-0 [&>button]:whitespace-normal sm:[&>button]:min-h-9">
       <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
         {t('admin.cancel')}
       </Button>

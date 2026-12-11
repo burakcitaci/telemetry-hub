@@ -1,8 +1,8 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
 import { Button } from '@/components/ui/button';
-import { DataTableColumnHeader } from '@/shared/components/data-table';
 import { Badge } from '@/components/ui/badge';
+import { AdminTableActions } from '../admin-table';
 
 const MILLISECONDS_PER_DAY = 86_400_000;
 
@@ -31,17 +31,15 @@ export function ingestionKeyColumns({
     {
       accessorKey: 'name',
       size: 180,
-      header: ({ column }) => <DataTableColumnHeader column={column} title={t('admin.keyName')} />,
+      header: t('admin.keyName'),
       cell: ({ row }) => (
-        <span className="block truncate font-medium" title={row.original.name}>
-          {row.original.name}
-        </span>
+        <span className="block font-medium wrap-anywhere">{row.original.name}</span>
       ),
     },
     {
       accessorKey: 'expiresAt',
       size: 220,
-      header: ({ column }) => <DataTableColumnHeader column={column} title={t('admin.expires')} />,
+      header: t('admin.expires'),
       cell: ({ row }) => {
         const expiry = new Date(row.original.expiresAt);
         const count = Math.max(
@@ -49,7 +47,7 @@ export function ingestionKeyColumns({
           Math.ceil((expiry.getTime() - Date.now()) / MILLISECONDS_PER_DAY),
         );
         return (
-          <span className="whitespace-nowrap" title={expiry.toLocaleString(language)}>
+          <span title={expiry.toLocaleString(language)}>
             {expiry.toLocaleDateString(language, { dateStyle: 'medium' })}{' '}
             <span className="text-muted-foreground">({t('admin.daysRemaining', { count })})</span>
           </span>
@@ -80,18 +78,18 @@ export function ingestionKeyColumns({
       enableHiding: false,
       cell: ({ row: { original: key } }) =>
         !key.revokedAt && (
-          <div className="flex justify-end">
+          <AdminTableActions>
             <Button
               type="button"
               size="sm"
               variant="ghost"
               disabled={busy}
-              className="h-7 text-xs text-destructive"
+              className="text-xs text-destructive"
               onClick={() => onRevoke(key)}
             >
               {t('admin.revokeKey')}
             </Button>
-          </div>
+          </AdminTableActions>
         ),
     },
   ];

@@ -74,7 +74,12 @@ export default function TeamsPage() {
         disabled={action.busy || !teams.rows}
         onAction={openEditor}
       >
-        <Button size="sm" variant="outline" asChild>
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-auto min-h-11 whitespace-normal @max-2xl/admin:w-full @2xl/admin:min-h-9"
+          asChild
+        >
           <Link to={base + '/admin/maintenance'}>{t('admin.maintenance')}</Link>
         </Button>
       </AdminHeader>

@@ -6,6 +6,9 @@ function button(label, root = 'document') {
   return `[...${root}.querySelectorAll('button')].find(button => button.textContent.trim() === ${JSON.stringify(label)})`;
 }
 
+const cards = "document.querySelector('main [data-slot=data-table-cards]')";
+const fitsViewport = 'document.documentElement.scrollWidth <= document.documentElement.clientWidth';
+
 test(
   'Administration overview links to focused pages without fetching lists',
   { timeout: 60000 },
@@ -41,7 +44,7 @@ test(
         'document.querySelector(\'main nav a[href*="/admin/users"]\').click()',
       );
       await browser.wait(
-        "document.querySelector('main table')?.textContent.includes('admin@example.test')",
+        `${cards}?.textContent.includes('admin@example.test')`,
       );
       assert.equal(
         await browser.evaluate("document.querySelector('main input').placeholder"),
@@ -57,7 +60,7 @@ test(
         false,
       );
       assert.equal(
-        await browser.evaluate('document.documentElement.scrollWidth <= innerWidth'),
+        await browser.evaluate(fitsViewport),
         true,
       );
       await browser.evaluate('history.back()');
@@ -67,6 +70,45 @@ test(
     }
   },
 );
+
+test('Teams keeps actions in view and sort order across phone and desktop layouts', { timeout: 60000 }, async () => {
+  const browser = await browserFixture();
+  try {
+    await browser.navigate('/org/demo/admin/teams?case=team-flow');
+    await browser.viewport(320, 640);
+    await browser.wait(`${cards}?.children.length === 2`);
+    assert.equal(await browser.evaluate(fitsViewport), true);
+    assert.equal(await browser.evaluate("Boolean(document.querySelector('main table'))"), false);
+    assert.equal(await browser.evaluate(`(() => {
+      const card = ${cards}.firstElementChild;
+      const bounds = card.getBoundingClientRect();
+      const controls = [...card.querySelectorAll('button, a[href*="/monitors"], a[href*="/users"]')];
+      return controls.length === 4 && controls.every(control => {
+        const rect = control.getBoundingClientRect();
+        return rect.left >= bounds.left && rect.right <= bounds.right && rect.height >= 40;
+      });
+    })()`), true);
+
+    await browser.evaluate(`${button('Sort')}.focus()`);
+    await browser.key('Enter');
+    await browser.wait("Boolean(document.querySelector('[role=menuitemradio]'))");
+    await browser.evaluate(`[...document.querySelectorAll('[role=menuitemradio]')]
+      .find(item => item.textContent.trim() === 'Team name, ascending').click()`);
+    await browser.wait(`${cards}?.firstElementChild.querySelector('a').textContent === 'Operations'`);
+
+    await browser.evaluate("document.getElementById('edit-team-operations').click()");
+    await browser.wait("document.querySelector('[role=dialog] input[name=name]')?.value === 'Operations'");
+    await browser.viewport(1280);
+    await browser.wait("document.querySelector('main tbody tr a')?.textContent === 'Operations'");
+    assert.equal(await browser.evaluate(`Boolean(${cards})`), false);
+    assert.equal(await browser.evaluate("document.querySelector('main th[aria-sort=ascending]')?.textContent"), 'Team name');
+    assert.equal(await browser.evaluate("document.querySelectorAll('#edit-team-operations').length"), 1);
+    await browser.evaluate(`${button('Cancel', "document.querySelector('[role=dialog]')")}.click()`);
+    await browser.wait("document.activeElement.id === 'edit-team-operations'");
+  } finally {
+    await browser.close();
+  }
+});
 
 test('Users distinguishes initial loading from an empty list', { timeout: 60000 }, async () => {
   const browser = await browserFixture();
@@ -235,6 +277,7 @@ test(
     const owner = "document.querySelector('select[name=keyOwner]')";
     try {
       await browser.navigate('/org/demo/admin/ingestion-keys?case=multiple-teams');
+      await browser.viewport(320, 640);
       await browser.wait(`Boolean(${owner})`);
       assert.equal(await browser.evaluate(`${button('Generate key')}.disabled`), true);
       await browser.evaluate(`(() => {
@@ -252,6 +295,8 @@ test(
       form.querySelector('button[type=submit]').click();
     })()`);
       await browser.wait(`${keyInput}?.value.includes('fixture_generated') && !${keyDialog}`);
+      await browser.wait(`${cards}?.textContent.includes('worker-api')`);
+      assert.equal(await browser.evaluate(fitsViewport), true);
       const request = await browser.evaluate(
         "window.__requests.find(request => request.url === '/admin/ingestion-keys' && request.method === 'post')",
       );

@@ -25,8 +25,13 @@ export function GeneratedKey({ value, onDismiss }: { value: string; onDismiss: (
         {t('admin.generatedKey')}
       </h2>
       <p className="text-sm text-muted-foreground">{t('admin.generatedKeyHelp')}</p>
-      <Input readOnly value={value} aria-label={t('admin.generatedKey')} className="font-mono" />
-      <div className="flex flex-wrap gap-2">
+      <Input
+        readOnly
+        value={value}
+        aria-label={t('admin.generatedKey')}
+        className="min-w-0 font-mono"
+      />
+      <div className="flex flex-wrap gap-2 [&>button]:h-auto [&>button]:min-h-11 [&>button]:whitespace-normal @2xl/admin:[&>button]:min-h-9">
         <Button type="button" size="sm" onClick={() => void copyKey()}>
           {t('admin.copyKey')}
         </Button>

@@ -2,11 +2,11 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/auth-context';
-import { FeatureHeader } from '@/shared/components/feature-header';
 import { QueryError } from '@/shared/components/view-skeleton';
 import { platformFilterSearch } from '@/shared/lib/platform-filters';
 import { useAdminResource } from '../use-admin-data';
 import type { Team, User } from '../presentation';
+import { AdminPageHeader } from '../admin-layout';
 
 interface Overview {
   team: Team;
@@ -23,7 +23,7 @@ interface Overview {
 }
 const blockStyle =
   'min-w-0 space-y-3 rounded-lg border border-border bg-card p-4 text-card-foreground';
-const linkStyle = 'break-words text-sm underline underline-offset-4';
+const linkStyle = 'text-sm wrap-anywhere underline underline-offset-4';
 
 export default function TeamOverview() {
   const { teamId = '' } = useParams();
@@ -67,35 +67,40 @@ function TeamSummary({ overview, base }: { overview: Overview; base: string }) {
   );
   return (
     <>
-      <FeatureHeader
+      <AdminPageHeader
         title={team.name}
         description={team.id}
         actions={
-          <Button asChild>
+          <Button className="h-auto min-h-11 whitespace-normal @2xl/admin:min-h-9" asChild>
             <Link to={base + '/monitors?' + createQuery}>New monitor</Link>
           </Button>
         }
       >
-        <Link className={linkStyle} to={base + '/admin/teams'}>
-          All teams
-        </Link>
-        <Link className={linkStyle} to={base + '/admin/users?' + memberQuery}>
-          Manage members
-        </Link>
-        <Link className={linkStyle} to={base + '/admin/maintenance?' + memberQuery}>
-          {t('admin.scheduleMaintenance')}
-        </Link>
-        <Link
-          className={linkStyle}
-          to={{
-            pathname: base + '/admin/teams/' + encodeURIComponent(team.id) + '/notifications',
-            search: platformFilterSearch(search),
-          }}
+        <nav
+          aria-label={t('admin.team')}
+          className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 @max-2xl/admin:w-full [&>a]:inline-flex [&>a]:min-h-9 [&>a]:items-center"
         >
-          {t('admin.teamNotifications')}
-        </Link>
-      </FeatureHeader>
-      <div className="grid items-start gap-3 md:grid-cols-2">
+          <Link className={linkStyle} to={base + '/admin/teams'}>
+            All teams
+          </Link>
+          <Link className={linkStyle} to={base + '/admin/users?' + memberQuery}>
+            Manage members
+          </Link>
+          <Link className={linkStyle} to={base + '/admin/maintenance?' + memberQuery}>
+            {t('admin.scheduleMaintenance')}
+          </Link>
+          <Link
+            className={linkStyle}
+            to={{
+              pathname: base + '/admin/teams/' + encodeURIComponent(team.id) + '/notifications',
+              search: platformFilterSearch(search),
+            }}
+          >
+            {t('admin.teamNotifications')}
+          </Link>
+        </nav>
+      </AdminPageHeader>
+      <div className="grid items-start gap-3 @2xl/admin:grid-cols-2">
         <Entries
           title="Members"
           entries={members.map((member) => ({
@@ -190,7 +195,7 @@ function Entries({
       {entries.length ? (
         <ul className="space-y-2 text-sm">
           {entries.map((item) => (
-            <li key={item.id} className="break-words">
+            <li key={item.id} className="wrap-anywhere">
               {item.content}
             </li>
           ))}

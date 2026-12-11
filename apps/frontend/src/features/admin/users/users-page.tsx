@@ -115,10 +115,10 @@ export default function UsersPage() {
         disabled={action.busy || !users.rows || !teams.rows}
         onAction={openEditor}
       >
-        <label className="inline-flex items-center gap-2 text-sm">
-          {t('admin.filterTeam')}
+        <label className="grid w-full min-w-0 gap-1.5 text-sm @2xl/admin:inline-flex @2xl/admin:w-auto @2xl/admin:items-center">
+          <span>{t('admin.filterTeam')}</span>
           <select
-            className={FIELD + ' h-8 px-2'}
+            className={FIELD + ' h-11 px-2 @2xl/admin:h-9'}
             value={activeFilter}
             disabled={!teams.rows}
             onChange={(event) => {
@@ -141,6 +141,7 @@ export default function UsersPage() {
           <Button
             size="sm"
             variant="outline"
+            className="h-auto min-h-11 whitespace-normal @max-2xl/admin:w-full @2xl/admin:min-h-9"
             disabled={action.busy || !eligible.length}
             onClick={(event) => {
               action.clearError();
@@ -165,6 +166,7 @@ export default function UsersPage() {
           {...users}
           rows={members}
           columns={columns}
+          titleColumn="email"
           searchPlaceholder={t('admin.searchUsers')}
           emptyLabel={t(activeFilter ? 'admin.noMatchingMembers' : 'admin.noUsers')}
         />
