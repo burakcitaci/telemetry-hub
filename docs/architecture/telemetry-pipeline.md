@@ -19,7 +19,7 @@ The [SDK bootstrap](../../apps/backend/src/tracing.ts) builds signal URLs from `
 
 ## Collector pipelines
 
-The [Helm Collector config](../../infra/charts/observability/templates/collector-config.yaml) defines six pipelines. [Setup](../../scripts/setup.mjs) can extract its config body for the [Compose mount](../../compose.yaml).
+The [Helm Collector config](../../infra/charts/observability/templates/collector-config.yaml) defines six pipelines. The [CI telemetry journey](../../scripts/telemetry-journey.mjs) uses the same Collector configuration in an isolated test container.
 
 | Pipelines                                                 | Receiver                                               | Ordered processors                                                         | Exporters                               |
 | --------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------- | --------------------------------------- |

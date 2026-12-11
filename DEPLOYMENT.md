@@ -2,6 +2,8 @@
 
 This guide verifies the complete traces-and-logs path. The supported namespace is `telemetry-hub`; the Kind cluster is named `observability`.
 
+Kind provides the backend, Collector, and ClickHouse. Vite runs the React frontend on the host and connects to the Kind backend through its port-forward.
+
 ## Start the stack
 
 Install JavaScript dependencies once:

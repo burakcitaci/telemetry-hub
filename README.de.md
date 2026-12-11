@@ -9,7 +9,7 @@ Anwendungen senden OpenTelemetry; Benutzer, Teams und Ingestion-Keys verwaltest 
 
 Benötigt werden [Git](https://git-scm.com/downloads), [Node.js 24+](https://nodejs.org/en/download/),
 Yarn 1.22.22, Docker Desktop, Kind, `kubectl` und Helm. Docker Desktop muss mit Linux-Containern laufen.
-Backend, Collector und ClickHouse starten in Kind; das React-Frontend läuft lokal.
+Kind ist die maßgebliche lokale Umgebung für Backend, Collector und ClickHouse. Das React-Frontend läuft mit Vite auf dem Host.
 
 Die folgenden Befehle funktionieren in PowerShell, macOS Terminal und Linux-Terminals:
 
@@ -22,7 +22,7 @@ yarn cluster:init
 yarn ports:backend
 ```
 
-In einem zweiten Terminal `yarn dev:frontend` starten und **[http://localhost:5000](http://localhost:5000)** öffnen.
+Die Port-Weiterleitung zum Kind-Backend geöffnet lassen. In einem zweiten Terminal `yarn dev:frontend` starten und **[http://localhost:5000](http://localhost:5000)** öffnen.
 Der Setup-Assistent erstellt den ersten Administrator, das erste Team und lokale Kubernetes-Secrets.
 `yarn cluster:init` richtet bei Bedarf Cluster und Namespace ein, installiert den Metrics Server, baut
 das Backend-Image und installiert die Plattform. Der erste Start kann einige Minuten dauern; manuelle

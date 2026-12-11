@@ -7,8 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import {
   collectorConfig,
-  environmentFor,
-  saveSetup,
+  helmSecretsFor,
   startCommand,
   checkPrerequisites,
   saveHelmSetup,
@@ -26,19 +25,22 @@ const settings = {
 };
 
 test('first admin uses existing password format and fresh secrets without plaintext persistence', async () => {
-  const first = await environmentFor(settings),
-    second = await environmentFor(settings);
-  const [admin] = JSON.parse(first.AUTH_USERS_JSON);
+  const first = await helmSecretsFor(settings);
+  const second = await helmSecretsFor(settings);
+  const [auth, ingestion] = first.items.map((item) => item.stringData);
+  const [admin] = JSON.parse(auth.AUTH_USERS_JSON);
   assert.deepEqual(
     { org: admin.tenantSlug, email: admin.email, role: admin.role, teams: admin.teams },
     { org: settings.org, email: settings.email, role: 'admin', teams: ['backend'] },
   );
   assert.equal(await passwordMatches(settings.password, admin.passwordHash), true);
   assert.equal(JSON.stringify(first).includes(settings.password), false);
-  assert.notEqual(first.AUTH_JWT_SECRET, second.AUTH_JWT_SECRET);
-  assert.notEqual(first.INGESTION_COLLECTOR_TOKEN, second.INGESTION_COLLECTOR_TOKEN);
-  assert.match(first.INGESTION_COLLECTOR_TOKEN, /^[A-Za-z0-9_-]{32,256}$/);
-  assert.equal(first.HUB_PUBLIC_URL, 'http://localhost:5000');
+  assert.notEqual(auth.AUTH_JWT_SECRET, second.items[0].stringData.AUTH_JWT_SECRET);
+  assert.notEqual(
+    ingestion.INGESTION_COLLECTOR_TOKEN,
+    second.items[1].stringData.INGESTION_COLLECTOR_TOKEN,
+  );
+  assert.match(ingestion.INGESTION_COLLECTOR_TOKEN, /^[A-Za-z0-9_-]{32,256}$/);
 });
 
 test('invalid first-user details fail before creating a configuration', async () => {
@@ -51,22 +53,22 @@ test('invalid first-user details fail before creating a configuration', async ()
     { port: 1 },
     { apiPort: 5000 },
   ];
-  for (const patch of invalid) await assert.rejects(environmentFor({ ...settings, ...patch }));
+  for (const patch of invalid) await assert.rejects(helmSecretsFor({ ...settings, ...patch }));
 });
 
-test('configuration is exclusive, keeps dollar-bearing hashes literal and reuses Collector policy', async () => {
+test('Helm secret configuration is exclusive and preserves the first administrator credentials', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'telemetry-setup-'));
-  const output = join(folder, '.env'),
-    collector = join(folder, 'collector.yaml');
+  const output = join(folder, 'helm-secrets.json');
+  const email = "o'reilly@example.test";
   try {
-    await saveSetup({ ...settings, email: "o'reilly@example.test" }, output, collector);
+    await saveHelmSetup({ ...settings, email }, output);
     const content = readFileSync(output, 'utf8');
-    assert.match(content, /AUTH_USERS_JSON='/);
-    assert.match(content, /scrypt\$/);
-    assert.match(content, /o\\'reilly/);
+    const [auth] = JSON.parse(content).items;
+    const [admin] = JSON.parse(auth.stringData.AUTH_USERS_JSON);
+    assert.equal(admin.email, email);
+    assert.equal(await passwordMatches(settings.password, admin.passwordHash), true);
     assert.equal(content.includes(settings.password), false);
-    assert.ok(readFileSync(collector, 'utf8').endsWith(collectorConfig()));
-    await assert.rejects(saveSetup(settings, output, collector), /already exists/);
+    await assert.rejects(saveHelmSetup(settings, output), /already exists/);
     assert.equal(readFileSync(output, 'utf8'), content);
   } finally {
     removeTestFolder(folder);
@@ -134,21 +136,22 @@ test('Helm setup writes Kubernetes secrets and never plaintext passwords', async
 });
 
 test('password validation counts Unicode characters consistently', async () => {
-  await assert.rejects(environmentFor({ ...settings, password: '😀'.repeat(6) }), /12–128/);
-  const environment = await environmentFor({ ...settings, password: '😀'.repeat(12) });
+  await assert.rejects(helmSecretsFor({ ...settings, password: '😀'.repeat(6) }), /12–128/);
+  const {
+    items: [auth],
+  } = await helmSecretsFor({ ...settings, password: '😀'.repeat(12) });
   assert.equal(
-    await passwordMatches('😀'.repeat(12), JSON.parse(environment.AUTH_USERS_JSON)[0].passwordHash),
+    await passwordMatches(
+      '😀'.repeat(12),
+      JSON.parse(auth.stringData.AUTH_USERS_JSON)[0].passwordHash,
+    ),
     true,
   );
 });
 
 test('first-user setup runs in a copy with no node_modules or installed package dependencies', () => {
   const folder = mkdtempSync(join(tmpdir(), 'telemetry-fresh-setup-'));
-  const files = [
-    'scripts/setup.mjs',
-    'apps/backend/src/modules/auth/password.ts',
-    'infra/charts/observability/templates/collector-config.yaml',
-  ];
+  const files = ['scripts/setup.mjs', 'apps/backend/src/modules/auth/password.ts'];
   try {
     for (const file of files) {
       const target = join(folder, file);
@@ -158,7 +161,7 @@ test('first-user setup runs in a copy with no node_modules or installed package 
     writeFileSync(join(folder, 'apps/backend/package.json'), '{"type":"module"}');
     const moduleUrl = pathToFileURL(join(folder, 'scripts/setup.mjs')).href;
     const code = `let input=''; for await (const chunk of process.stdin) input+=chunk;
-      const {saveSetup}=await import(${JSON.stringify(moduleUrl)}); await saveSetup(JSON.parse(input));`;
+      const {saveHelmSetup}=await import(${JSON.stringify(moduleUrl)}); await saveHelmSetup(JSON.parse(input));`;
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', code], {
       input: JSON.stringify(settings),
       encoding: 'utf8',
@@ -166,7 +169,9 @@ test('first-user setup runs in a copy with no node_modules or installed package 
       cwd: folder,
     });
     assert.equal(result.status, 0, result.stderr);
-    assert.ok(readFileSync(join(folder, '.env'), 'utf8').includes('AUTH_USERS_JSON='));
+    assert.ok(
+      readFileSync(join(folder, '.local/helm-secrets.json'), 'utf8').includes('AUTH_USERS_JSON'),
+    );
   } finally {
     removeTestFolder(folder);
   }

@@ -19,7 +19,7 @@ Der [SDK-Bootstrap](../../apps/backend/src/tracing.ts) erzeugt Signal-URLs aus `
 
 ## Collector-Pipelines
 
-Die [Helm-Konfiguration des Collectors](../../infra/charts/observability/templates/collector-config.yaml) definiert sechs Pipelines. [Setup](../../scripts/setup.mjs) kann den Konfigurationsblock für den [Compose-Mount](../../compose.yaml) extrahieren.
+Die [Helm-Konfiguration des Collectors](../../infra/charts/observability/templates/collector-config.yaml) definiert sechs Pipelines. Der [CI-Telemetrietest](../../scripts/telemetry-journey.mjs) verwendet dieselbe Collector-Konfiguration in einem isolierten Testcontainer.
 
 | Pipelines                                                 | Receiver                                               | Prozessoren in Reihenfolge                                                 | Exporter                                 |
 | --------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------- | ---------------------------------------- |

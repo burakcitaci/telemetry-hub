@@ -6,7 +6,7 @@ Start with the [platform overview](overview.md), then follow a signal from its p
 
 | Topic                                       | What it covers                                                                  |
 | ------------------------------------------- | ------------------------------------------------------------------------------- |
-| [Platform overview](overview.md)            | Component boundaries, Kubernetes and Compose, frontend and query API            |
+| [Platform overview](overview.md)            | Component boundaries, Kind and host development, frontend and query API         |
 | [Telemetry pipeline](telemetry-pipeline.md) | Receiver selection, Collector processors, batching and delivery                 |
 | [Logging](logging.md)                       | NestJS logger, tenant attribution, OTLP export, ClickHouse and Logs Explorer    |
 | [Tracing](tracing.md)                       | Span creation and attribution, trace aggregation, waterfall and log correlation |

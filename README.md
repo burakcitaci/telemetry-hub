@@ -11,7 +11,7 @@ Install [Git](https://git-scm.com/downloads), [Node.js 24+](https://nodejs.org/e
 [Yarn 1.22.22](https://classic.yarnpkg.com/), [Docker](https://www.docker.com/products/docker-desktop/),
 [Kind](https://kind.sigs.k8s.io/), `kubectl`, and [Helm](https://helm.sh/). Start Docker in Linux-container mode.
 
-The normal deployment runs the backend, Collector, and ClickHouse in Kind. The React frontend runs separately:
+Kind is the canonical local deployment for the backend, Collector, and ClickHouse. Run the React frontend on the host with Vite:
 
 ```sh
 git clone https://github.com/burakcitaci/telemetry-hub.git
@@ -22,7 +22,7 @@ yarn cluster:init
 yarn ports:backend
 ```
 
-In another terminal, start the frontend with `yarn dev:frontend`, then open the Vite URL, normally **[http://localhost:5000](http://localhost:5000)**.
+Keep the Kind backend port-forward open. In another terminal, run `yarn dev:frontend` and open the Vite URL, normally **[http://localhost:5000](http://localhost:5000)**.
 The setup wizard creates your first administrator and local secrets. `yarn cluster:init` creates the
 Kind cluster and namespace if needed, installs the metrics server, builds the backend image, and
 deploys the platform; allow several minutes on the first run. No manual Kubernetes or secret

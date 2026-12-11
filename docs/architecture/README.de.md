@@ -6,7 +6,7 @@ Beginne mit der [Plattformübersicht](overview.de.md) und verfolge dann ein Sign
 
 | Thema                                           | Inhalt                                                                           |
 | ----------------------------------------------- | -------------------------------------------------------------------------------- |
-| [Plattformübersicht](overview.de.md)            | Komponentengrenzen, Kubernetes und Compose, Frontend und Query-API               |
+| [Plattformübersicht](overview.de.md)            | Komponentengrenzen, Kind und Host-Entwicklung, Frontend und Query-API            |
 | [Telemetrie-Pipeline](telemetry-pipeline.de.md) | Receiver, Collector-Prozessoren, Batching und Zustellung                         |
 | [Logging](logging.de.md)                        | NestJS-Logger, Tenant-Zuordnung, OTLP-Export, ClickHouse und Logs Explorer       |
 | [Tracing](tracing.de.md)                        | Span-Erzeugung und -Zuordnung, Trace-Aggregation, Wasserfall und Log-Korrelation |

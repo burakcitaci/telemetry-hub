@@ -1,4 +1,4 @@
-// Isolated proxy-test backend. Never used by the application or Compose quickstart.
+// Isolated backend fixture for the frontend proxy smoke test.
 import { createServer } from 'node:http';
 
 const session = { tenantSlug: 'demo', role: 'admin', teams: ['backend'] };

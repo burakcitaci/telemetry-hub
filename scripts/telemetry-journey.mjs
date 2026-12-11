@@ -6,7 +6,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { gzipSync } from 'node:zlib';
-import { collectorConfig, environmentFor, root } from './setup.mjs';
+import { collectorConfig, helmSecretsFor, root } from './setup.mjs';
+
+const clickhouseImage = 'clickhouse/clickhouse-server:26.3.17.56';
+const collectorImage =
+  'ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.153.0';
 
 const id = randomBytes(6).toString('hex');
 const project = 'telemetry-journey-' + id;
@@ -18,24 +22,57 @@ const envName = 'journey';
 const service = 'fixture-' + id;
 const directory = await mkdtemp(join(tmpdir(), project + '-'));
 const configPath = join(directory, 'collector.yaml');
-const emptyEnvFile = join(directory, 'compose.env');
-let composeEnv;
+const containers = [];
+let network;
+let builtImage;
 let base;
 let cookie;
 
-function compose(...args) {
-  const result = spawnSync(
-    'docker',
-    ['compose', '--env-file', emptyEnvFile, '--project-name', project, ...args],
-    { cwd: root, env: composeEnv, encoding: 'utf8', windowsHide: true, timeout: 360_000 },
-  );
+function docker(args, env = process.env) {
+  const result = spawnSync('docker', args, {
+    cwd: root,
+    env,
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 360_000,
+  });
   if (result.error) throw result.error;
   if (result.status !== 0) {
-    throw new Error(
-      'Docker Compose command failed (' + args[0] + ')\n' + result.stdout + result.stderr,
-    );
+    throw new Error('Docker command failed (' + args[0] + ')\n' + result.stdout + result.stderr);
   }
   return result.stdout.trim();
+}
+
+function startContainer(name, image, { options = [], env = {}, command = [] } = {}) {
+  const container = docker(
+    [
+      'create',
+      '--name',
+      `${project}-${name}`,
+      '--network',
+      network,
+      '--network-alias',
+      name,
+      ...Object.keys(env).flatMap((key) => ['--env', key]),
+      ...options,
+      image,
+      ...command,
+    ],
+    { ...process.env, ...env },
+  );
+  containers.push(container);
+  docker(['start', container]);
+  return container;
+}
+
+function reportDocker(args, showOutput = false) {
+  try {
+    const output = docker(args);
+    if (showOutput && output) console.error(output);
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
 }
 
 async function request(path, { method = 'GET', body, key, contentEncoding } = {}) {
@@ -86,8 +123,8 @@ function traceSpan(time, traceId, name) {
   };
 }
 
-async function eventually(check) {
-  const deadline = Date.now() + 75_000;
+async function eventually(check, timeout = 75_000) {
+  const deadline = Date.now() + timeout;
   let lastError;
   do {
     try {
@@ -217,7 +254,9 @@ async function verifyJourney() {
 }
 
 try {
-  const generated = await environmentFor({
+  const providedImage = process.argv[2];
+  const backendImage = providedImage || project;
+  const generated = await helmSecretsFor({
     org: tenantSlug,
     team,
     email,
@@ -226,27 +265,56 @@ try {
     apiPort: 3001,
   });
   await writeFile(configPath, collectorConfig());
-  await writeFile(emptyEnvFile, '');
-  composeEnv = {
-    ...process.env,
-    ...generated,
-    API_PORT: '0',
-    COLLECTOR_CONFIG_PATH: configPath,
-    MONITOR_NOTIFIER: 'dummy',
-    MONITOR_WEBHOOK_URL: '',
-    MONITOR_TEAM_DESTINATIONS: '{}',
-  };
-  compose('up', '--build', '--wait', '--wait-timeout', '150', 'backend');
-  const address = compose('port', 'backend', '3001');
+  if (!providedImage) {
+    docker(['build', '-f', 'apps/backend/Dockerfile', '-t', backendImage, '.']);
+    builtImage = backendImage;
+  }
+  network = docker(['network', 'create', project]);
+  const [auth, ingestion] = generated.items;
+  const clickhouse = startContainer('clickhouse', clickhouseImage, {
+    env: { CLICKHOUSE_SKIP_USER_SETUP: '1' },
+  });
+  await eventually(
+    () => docker(['exec', clickhouse, 'clickhouse-client', '--query', 'SELECT 1']),
+    150_000,
+  );
+  startContainer('collector', collectorImage, {
+    env: { INGESTION_COLLECTOR_TOKEN: ingestion.stringData.INGESTION_COLLECTOR_TOKEN },
+    options: ['--mount', `type=bind,source=${configPath},target=/etc/otelcol/config.yaml,readonly`],
+    command: ['--config=/etc/otelcol/config.yaml'],
+  });
+  const backend = startContainer('backend', backendImage, {
+    options: ['--publish', '127.0.0.1::3001'],
+    env: {
+      ...auth.stringData,
+      ...ingestion.stringData,
+      INGESTION_KEYS_JSON: '[]',
+      INGESTION_COLLECTOR_ENDPOINT: 'http://collector:4319',
+      CLICKHOUSE_HOST: 'clickhouse',
+      CLICKHOUSE_PORT: '8123',
+      OTEL_EXPORTER_OTLP_ENDPOINT: 'http://collector:4318',
+      DEPLOY_ENV: 'local',
+      MONITOR_NOTIFIER: 'dummy',
+      MONITOR_WEBHOOK_URL: '',
+      MONITOR_TEAM_DESTINATIONS: '{}',
+    },
+  });
+  const address = docker(['port', backend, '3001/tcp']);
   assert.match(address, /^127\.0\.0\.1:\d+$/);
   base = 'http://' + address;
+  await eventually(async () => {
+    const response = await fetch(base + '/health/ready', { signal: AbortSignal.timeout(5_000) });
+    assert.ok(response.ok, 'backend returned HTTP ' + response.status);
+  }, 150_000);
   await verifyJourney();
 } catch (error) {
-  if (composeEnv) console.error(compose('logs', '--no-color', '--tail', '25'));
+  for (const container of containers) reportDocker(['logs', '--tail', '25', container], true);
   throw error;
 } finally {
   try {
-    if (composeEnv) compose('down', '--volumes', '--remove-orphans');
+    if (containers.length) reportDocker(['rm', '--force', '--volumes', ...containers.reverse()]);
+    if (network) reportDocker(['network', 'rm', network]);
+    if (builtImage) reportDocker(['image', 'rm', builtImage]);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

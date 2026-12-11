@@ -36,4 +36,4 @@ jobs:
           package-manager-cache: false
       - run: node scripts/container-smoke.mjs telemetry-hub-check
       - name: Verify OTLP ingestion, historical search and monitor transition
-        run: node scripts/telemetry-journey.mjs
+        run: node scripts/telemetry-journey.mjs telemetry-hub-check
