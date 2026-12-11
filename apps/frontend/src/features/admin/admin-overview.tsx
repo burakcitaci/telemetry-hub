@@ -1,4 +1,4 @@
-import { CalendarClock, ChevronRight, KeyRound, Users, UsersRound } from 'lucide-react';
+import { ChevronRight, KeyRound, Users, UsersRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { AdminPageHeader } from './admin-layout';
@@ -12,12 +12,6 @@ const sections = [
     description: 'admin.manageKeysHelp',
     icon: KeyRound,
   },
-  {
-    path: 'maintenance',
-    title: 'admin.maintenance',
-    description: 'admin.maintenanceHelp',
-    icon: CalendarClock,
-  },
 ] as const;
 
 export function AdminOverview({ basePath, search }: { basePath: string; search: string }) {
@@ -27,7 +21,7 @@ export function AdminOverview({ basePath, search }: { basePath: string; search: 
       <AdminPageHeader title={t('admin.title')} description={t('admin.subtitle')} />
       <nav
         aria-label={t('admin.title')}
-        className="grid gap-3 @lg/admin:grid-cols-2 @min-[64rem]/admin:grid-cols-4"
+        className="grid gap-3 @lg/admin:grid-cols-2 @3xl/admin:grid-cols-3"
       >
         {sections.map(({ path, title, description, icon: Icon }) => (
           <Link

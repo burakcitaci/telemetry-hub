@@ -66,7 +66,7 @@ interface DataTableProps<TData, TValue> {
   enableRowSelection?: boolean;
   pageSize?: number;
   cursor?: CursorPagination;
-  serverOrdered?: boolean;
+  searchMaxLength?: number;
   manualFiltering?: boolean;
   stickyHeader?: boolean;
   loading?: boolean;
@@ -74,6 +74,7 @@ interface DataTableProps<TData, TValue> {
   filters?: ReactNode;
   getRowId?: (row: TData) => string;
   onRowClick?: (row: TData) => void;
+  rowActionColumn?: string;
   renderDetail?: (row: TData) => ReactNode;
   rowLabel?: (row: TData) => string;
   selectionActions?: (rows: TData[]) => ReactNode;
@@ -93,14 +94,15 @@ export function DataTable<TData, TValue>({
   enableRowSelection = false,
   pageSize = 20,
   cursor,
-  serverOrdered = false,
-  manualFiltering = serverOrdered,
+  searchMaxLength,
+  manualFiltering = false,
   stickyHeader = false,
   loading = false,
   emptyMessage,
   filters,
   getRowId,
   onRowClick,
+  rowActionColumn,
   renderDetail,
   rowLabel,
   selectionActions,
@@ -135,7 +137,6 @@ export function DataTable<TData, TValue>({
     enableMultiSort: false,
     globalFilterFn: 'includesString',
     manualFiltering,
-    enableSorting: !serverOrdered,
     state: { sorting, columnVisibility, rowSelection, globalFilter, pagination },
   });
 
@@ -157,7 +158,7 @@ export function DataTable<TData, TValue>({
 
   const visibleColumns = table.getVisibleLeafColumns();
   const rows = table.getRowModel().rows;
-  const hasRowAction = !!(renderDetail || onRowClick);
+  const hasRowAction = !!(renderDetail || (onRowClick && !rowActionColumn));
   const columnCount = Math.max(
     visibleColumns.length + Number(hasRowAction) + Number(enableRowSelection),
     1,
@@ -179,7 +180,7 @@ export function DataTable<TData, TValue>({
                 label: searchPlaceholder ?? t('table.search'),
                 value: globalFilter,
                 onChange: setFilter,
-                maxLength: serverOrdered ? 255 : undefined,
+                maxLength: searchMaxLength,
               }
             : undefined
         }
@@ -319,6 +320,7 @@ export function DataTable<TData, TValue>({
                   {row.getVisibleCells().map((cell) => {
                     const raw = cell.getValue();
                     const align = cell.column.columnDef.meta?.align;
+                    const content = flexRender(cell.column.columnDef.cell, cell.getContext());
                     return (
                       <TableCell
                         key={cell.id}
@@ -328,7 +330,23 @@ export function DataTable<TData, TValue>({
                           className="min-w-0 truncate"
                           title={typeof raw === 'string' ? raw : undefined}
                         >
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          {onRowClick && cell.column.id === rowActionColumn ? (
+                            <button
+                              type="button"
+                              data-slot="data-table-open-row"
+                              className="min-h-6 max-w-full truncate rounded-sm text-left align-middle hover:underline focus-visible:outline-offset-[-2px]"
+                              aria-label={
+                                rowLabel
+                                  ? actionLabel + ' · ' + rowLabel(row.original)
+                                  : actionLabel
+                              }
+                              onClick={() => onRowClick(row.original)}
+                            >
+                              {content}
+                            </button>
+                          ) : (
+                            content
+                          )}
                         </div>
                       </TableCell>
                     );

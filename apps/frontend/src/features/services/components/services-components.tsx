@@ -14,7 +14,7 @@ export const columns: ColumnDef<ServiceRow>[] = [
         <div className="h-4 w-4 rounded-sm bg-primary/10 flex items-center justify-center">
           <LayoutList className="h-3 w-3 text-primary" />
         </div>
-        <span className="text-sm font-medium">{row.original.Type}</span>
+        <span className="font-medium">{row.original.Type}</span>
       </div>
     ),
   },
@@ -32,7 +32,7 @@ export const columns: ColumnDef<ServiceRow>[] = [
     accessorKey: 'Team',
     header: 'Team',
     cell: ({ row }) => (
-      <span className="text-sm text-muted-foreground">
+      <span className="text-muted-foreground">
         {row.original.Team || '—'}
       </span>
     ),

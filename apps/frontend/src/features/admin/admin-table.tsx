@@ -38,7 +38,7 @@ export function AdminTable<T>({
         />
       )}
       {(loading || rows?.length || !error) && (
-        <FeaturePanel aria-busy={loading} className="px-0 @sm/admin:px-3">
+        <FeaturePanel aria-busy={loading} className="p-0">
           {rows?.length ? (
             <DataTable
               label={searchPlaceholder}

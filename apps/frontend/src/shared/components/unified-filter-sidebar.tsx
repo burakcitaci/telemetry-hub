@@ -36,7 +36,7 @@ export function UnifiedFilterSidebar() {
 
   return (
     <section
-      className="min-w-0 space-y-3 border-b border-border px-2 py-3"
+      className="min-w-0 space-y-2 border-b border-border pb-2"
       aria-label="Unified platform filters"
     >
       <h2 className={LABEL}>Platform Filters</h2>
@@ -92,8 +92,7 @@ export function UnifiedFilterSidebar() {
 
       <Button
         variant="ghost"
-        size="sm"
-        className="h-7 w-full text-xs"
+        size="compact"
         onClick={() =>
           setParams(current => {
             const next = new URLSearchParams(current);
@@ -129,9 +128,9 @@ function FilterSelect({
   onChange: (values: string[]) => void;
 }) {
   return (
-    <div className="space-y-1">
+    <div className="grid gap-1">
       <span className={LABEL}>{label}</span>
-      <FilterMultiselect className="h-control-small w-full" label={label} values={values} options={options} onChange={onChange} />
+      <FilterMultiselect className="h-control-compact w-full px-2" label={label} values={values} options={options} onChange={onChange} />
     </div>
   );
 }

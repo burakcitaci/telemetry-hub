@@ -26,7 +26,6 @@ test(
           '/org/demo/admin/users',
           '/org/demo/admin/teams',
           '/org/demo/admin/ingestion-keys',
-          '/org/demo/admin/maintenance',
         ],
       );
       assert.equal(
@@ -75,6 +74,20 @@ test('Teams scrolls horizontally on phones and preserves sort and row actions on
   const browser = await browserFixture();
   try {
     await browser.navigate('/org/demo/admin/teams?case=team-flow');
+    await browser.viewport(680, 720);
+    await browser.wait("document.querySelector('main h1')?.textContent === 'Teams'");
+    assert.equal(
+      await browser.evaluate(`(() => {
+        const title = document.querySelector('main h1');
+        const maintenance = document.querySelector('main header a[href$="/maintenance"]');
+        const center = (node) => {
+          const rect = node.getBoundingClientRect();
+          return rect.top + rect.height / 2;
+        };
+        return Math.abs(center(title) - center(maintenance)) <= 1;
+      })()`),
+      true,
+    );
     await browser.viewport(320, 640);
     await browser.wait(`${rows}?.children.length === 2`);
     assert.equal(await browser.evaluate(fitsViewport), true);

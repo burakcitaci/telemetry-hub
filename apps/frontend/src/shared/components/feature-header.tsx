@@ -10,6 +10,7 @@ type TimeRangeProps = ComponentProps<typeof TimeRangePicker>;
 
 export interface FeatureHeaderProps {
   title: string;
+  titleActions?: ReactNode;
   description?: ReactNode;
   children?: ReactNode;
   actions?: ReactNode;
@@ -21,6 +22,7 @@ export interface FeatureHeaderProps {
 
 export function FeatureHeader({
   title,
+  titleActions,
   description,
   children,
   actions,
@@ -38,7 +40,10 @@ export function FeatureHeader({
       )}
     >
       <div className="min-w-0">
-        <h1 className="type-page-title tracking-tight">{title}</h1>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h1 className="type-page-title tracking-tight">{title}</h1>
+          {titleActions}
+        </div>
         {description && (
           <div className="mt-1 type-secondary text-muted-foreground">
             {description}

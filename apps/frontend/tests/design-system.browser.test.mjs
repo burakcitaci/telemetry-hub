@@ -51,9 +51,15 @@ test(
     const browser = await browserFixture();
     try {
       await browser.viewport(390, 844);
-      await browser.navigate('/org/demo/logs');
+      await browser.navigate('/org/demo/logs?case=log-sort');
       await browser.wait("Boolean(document.querySelector('[data-slot=data-table-row]'))");
       const table = "document.querySelector('[data-slot=data-table]')";
+      const textSizes = `['th', 'th button', 'tbody td', 'tbody [data-slot=data-table-open-row]',
+        '[data-slot=data-table-toolbar] input', '[data-slot=data-table-toolbar] button',
+        '[data-slot=data-table-pagination]'].map(selector =>
+          getComputedStyle(${table}.querySelector(selector)).fontSize)`;
+      const compactSizes = Array(7).fill('12px');
+      assert.deepEqual(await browser.evaluate(textSizes), compactSizes);
       const dimensions = await browser.evaluate(`(() => {
       const viewport = ${table}.querySelector('[data-slot=table-scroll]');
       return {
@@ -85,8 +91,15 @@ test(
 
       const headers = `[...${table}.querySelectorAll('th')].map(heading => heading.textContent.trim())`;
       assert.ok((await browser.evaluate(headers)).includes('Severity'));
+      assert.equal((await browser.evaluate(headers))[0], 'Timestamp');
       await browser.evaluate(
-        `${table}.querySelector('[data-slot=data-table-toolbar] button').focus()`,
+        `[...${table}.querySelectorAll('th button')].find(button => button.textContent === 'Message').click()`,
+      );
+      await browser.wait(`${table}.querySelector('th[aria-sort="ascending"]')?.textContent === 'Message' &&
+        ${table}.querySelector('tbody tr')?.textContent.includes('Alpha') &&
+        ${table}.textContent.includes('Sorted on this page')`);
+      await browser.evaluate(
+        `[...${table}.querySelectorAll('[data-slot=data-table-toolbar] button')].find(button => button.textContent.trim() === 'View').focus()`,
       );
       await browser.key('Enter');
       await browser.wait("Boolean(document.querySelector('[role=menuitemcheckbox]'))");
@@ -94,8 +107,34 @@ test(
       .find(item => item.textContent.trim() === 'Severity').click()`);
       assert.ok(!(await browser.evaluate(headers)).includes('Severity'));
 
+      await browser.viewport(1280, 900);
+      await browser.wait(
+        'document.querySelector(\'[aria-label="Unified platform filters"]\').getBoundingClientRect().width > 0',
+      );
+      assert.deepEqual(
+        await browser.evaluate(`(() => {
+        const navigation = document.querySelector('[data-sidebar=menu-button][aria-current=page]');
+        const filters = document.querySelector('[aria-label="Unified platform filters"]');
+        return {
+          navFont: getComputedStyle(navigation).fontSize,
+          navWidth: navigation.closest('[data-sidebar=sidebar]').parentElement.offsetWidth,
+          filterWidth: filters.closest('aside').offsetWidth,
+          filterHeight: filters.querySelector('button').offsetHeight,
+        };
+      })()`),
+        { navFont: '12px', navWidth: 176, filterWidth: 208, filterHeight: 28 },
+      );
+
+      await browser.navigate('/org/demo/traces');
+      await browser.wait("Boolean(document.querySelector('[data-slot=data-table-row]'))");
+      assert.deepEqual(await browser.evaluate(textSizes), compactSizes);
+
       await browser.navigate('/org/demo/admin/users');
       await browser.wait("Boolean(document.querySelector('[data-slot=data-table-row]'))");
+      assert.equal(
+        await browser.evaluate("getComputedStyle(document.querySelector('tbody td')).fontSize"),
+        '12px',
+      );
       assert.equal(
         await browser.evaluate("document.querySelector('[data-slot=data-table-row]').offsetHeight"),
         44,

@@ -67,10 +67,10 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border bg-secondary">
-      <SidebarHeader className="border-b border-sidebar-border p-3">
+      <SidebarHeader className="border-b border-sidebar-border p-2">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Telemetry Hub" className="h-10 px-1.5 text-xs">
+            <SidebarMenuButton asChild tooltip="Telemetry Hub" className="h-10 px-1.5">
               <Link
                 to={{
                   pathname: `${orgPath}/metrics`,
@@ -124,7 +124,7 @@ export function AppSidebar() {
                   location.pathname === path || location.pathname.startsWith(path + '/');
                 return (
                   <SidebarMenuItem key={item.path}>
-                    <SidebarMenuButton asChild size="sm" isActive={active} tooltip={t(item.label)}>
+                    <SidebarMenuButton asChild isActive={active} tooltip={t(item.label)} className="text-xs">
                       <Link
                         to={{
                           pathname: path,

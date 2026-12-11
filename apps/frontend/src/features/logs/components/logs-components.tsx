@@ -2,7 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import type { LogRecord } from "@/features/logs/types";
 import { Badge } from "@/components/ui/badge";
 import { severityAccent } from "@/components/utils/severity";
-import { formatTelemetryTimestamp } from "@/shared/lib/telemetry";
+import { formatTelemetryTimestamp, getTelemetryTimestampMs } from "@/shared/lib/telemetry";
 import { useActiveTrace } from "@/shared/hooks/use-active-trace";
 
 function LogTraceLink({ traceId }: { traceId: string }) {
@@ -37,7 +37,9 @@ function LogSeverity({ severity }: { severity: string }) {
 
 export const columns: ColumnDef<LogRecord>[] = [
   {
-    accessorKey: "Timestamp",
+    id: 'Timestamp',
+    accessorFn: (row) => getTelemetryTimestampMs(row.Timestamp),
+    enableHiding: false,
     header: 'Timestamp',
     size: 172,
     cell: ({ row }) => <span className="whitespace-nowrap tabular-nums text-muted-foreground">

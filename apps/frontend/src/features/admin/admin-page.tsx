@@ -34,7 +34,7 @@ function AdminRoutes({ tenant }: { tenant: string }) {
 
   return (
     <main className="min-w-0">
-      <FeaturePage className="@container/admin">
+      <FeaturePage className="@container/admin space-y-4 px-3 md:px-4">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground wrap-anywhere">
           {!overview && (
             <Link

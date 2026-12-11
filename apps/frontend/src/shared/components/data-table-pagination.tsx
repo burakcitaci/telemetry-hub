@@ -40,11 +40,17 @@ export function DataTablePagination<T>({
   const hasNavigation = numbered || (cursor && (cursor.hasPrevious || cursor.hasMore));
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 type-secondary text-muted-foreground">
+    <div
+      data-slot="data-table-pagination"
+      className="flex flex-wrap items-center justify-between gap-2 type-caption text-muted-foreground"
+    >
       <span className="tabular-nums">
         {selectedCount === undefined
           ? t(cursor ? 'table.pageResults' : 'table.resultsCount', { count: totalRows })
           : t('table.selectedCount', { selected: selectedCount, total: totalRows })}
+        {cursor && table.getState().sorting.length > 0 && (
+          <span role="status"> · {t('table.sortedPageOnly')}</span>
+        )}
       </span>
       {hasNavigation && (
         <nav

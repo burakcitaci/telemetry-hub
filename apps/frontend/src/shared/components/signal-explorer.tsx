@@ -70,12 +70,13 @@ export function SignalExplorer<T>({
               className="mb-3"
             />
           )}
-          <FeaturePanel>
+          <FeaturePanel className="px-0">
             <DataTable
               columns={columns}
               data={results.rows}
               density="compact"
-              serverOrdered
+              manualFiltering
+              searchMaxLength={255}
               stickyHeader
               label={t(isLogs ? 'nav.logs' : 'nav.traces')}
               loading={results.loading}
@@ -85,6 +86,7 @@ export function SignalExplorer<T>({
               onSearchChange={results.setSearchQuery}
               enablePagination={false}
               onRowClick={onOpen}
+              rowActionColumn="Timestamp"
               rowLabel={rowLabel}
               emptyMessage={emptyMessage}
             />

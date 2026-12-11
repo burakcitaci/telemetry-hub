@@ -7,14 +7,18 @@ import { Button } from '@/components/ui/button';
 import {
   formatDuration,
   formatTelemetryTimestamp,
+  getTelemetryTimestampMs,
 } from '@/shared/lib/telemetry';
 
 export const columns: ColumnDef<TraceSummary>[] = [
   {
-    accessorKey: 'Timestamp',
+    id: 'Timestamp',
+    accessorFn: (row) => getTelemetryTimestampMs(row.Timestamp),
+    enableHiding: false,
     header: 'Timestamp',
+    size: 172,
     cell: ({ row }) => (
-      <span className="whitespace-nowrap text-xs tracking-tight text-muted-foreground">
+      <span className="whitespace-nowrap tabular-nums text-muted-foreground">
         {formatTelemetryTimestamp(row.original.Timestamp)}
       </span>
     ),
@@ -22,6 +26,7 @@ export const columns: ColumnDef<TraceSummary>[] = [
   {
     accessorKey: 'ServiceName',
     header: 'Service',
+    size: 120,
     cell: ({ row }) => (
       <Badge variant="outline">{row.original.ServiceName}</Badge>
     ),
@@ -29,9 +34,10 @@ export const columns: ColumnDef<TraceSummary>[] = [
   {
     accessorKey: 'SpanName',
     header: 'Operation',
+    size: 224,
     cell: ({ row }) => (
       <span
-        className="block max-w-xl truncate text-xs tracking-tight"
+        className="block truncate"
         title={row.original.SpanName}
       >
         {row.original.SpanName}
@@ -42,7 +48,7 @@ export const columns: ColumnDef<TraceSummary>[] = [
     accessorKey: 'TraceId',
     header: 'Trace ID',
     cell: ({ row }) => (
-      <span className="block max-w-xl truncate text-xs tracking-tight">
+      <span className="block truncate type-technical">
         {row.original.TraceId}
       </span>
     ),
@@ -72,7 +78,7 @@ export const columns: ColumnDef<TraceSummary>[] = [
     meta: { align: 'right' },
     header: 'Services',
     cell: ({ row }) => (
-      <span className="text-xs text-muted-foreground">
+      <span className="text-muted-foreground">
         {row.original.ServiceCount}
       </span>
     ),

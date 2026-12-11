@@ -18,9 +18,10 @@ export function AdminPageHeader({ className, ...props }: FeatureHeaderProps) {
     <FeatureHeader
       {...props}
       className={cn(
-        'wrap-anywhere @max-2xl/admin:flex-col @max-2xl/admin:items-stretch',
-        '@max-2xl/admin:[&>[data-slot=feature-header-actions]]:ml-0',
-        '@max-2xl/admin:[&>[data-slot=feature-header-actions]>*]:w-full',
+        'items-start wrap-anywhere',
+        '@max-sm/admin:[&>[data-slot=feature-header-actions]]:ml-0',
+        '@max-sm/admin:[&>[data-slot=feature-header-actions]]:w-full',
+        '@max-sm/admin:[&>[data-slot=feature-header-actions]]:justify-start',
         '[&>[data-slot=feature-header-actions]:empty]:hidden',
         className,
       )}
@@ -30,6 +31,7 @@ export function AdminPageHeader({ className, ...props }: FeatureHeaderProps) {
 
 interface AdminHeaderProps {
   title: string;
+  titleActions?: ReactNode;
   description: string;
   action: string;
   children?: ReactNode;
@@ -39,6 +41,7 @@ interface AdminHeaderProps {
 
 export function AdminHeader({
   title,
+  titleActions,
   description,
   action,
   children,
@@ -48,11 +51,12 @@ export function AdminHeader({
   return (
     <AdminPageHeader
       title={title}
+      titleActions={titleActions}
       description={description}
       actions={
         <Button
           size="sm"
-          className="h-auto min-h-11 whitespace-normal @2xl/admin:min-h-9"
+          className="h-auto min-h-control-small whitespace-normal"
           disabled={disabled}
           onClick={(event) => onAction(event.currentTarget)}
         >

@@ -9,6 +9,10 @@ test("FE-B1: Enter/Space opens log, trace and monitor details without nested dou
       const selector = "tbody button[data-slot=data-table-open-row]";
       await browser.wait(`Boolean(document.querySelector('${selector}')) && !document.body.innerText.includes('Loading')`);
       assert.equal(await browser.evaluate(`document.querySelector('${selector}').closest('tr').getAttribute('role')`), null);
+      if (feature === "monitors") {
+        assert.equal(await browser.evaluate("document.querySelector('thead th').textContent.trim()"), "Monitor");
+        assert.match(await browser.evaluate(`document.querySelector('${selector}').textContent`), /Fixture monitor/);
+      }
       await browser.evaluate(`document.querySelector('${selector}').focus()`);
       await browser.key(feature === "monitors" ? " " : "Enter", feature === "monitors" ? "Space" : "Enter", feature === "monitors" ? 32 : 13);
       await browser.wait("Boolean(document.querySelector('[role=dialog]'))");

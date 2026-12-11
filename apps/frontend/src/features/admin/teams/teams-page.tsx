@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { api } from '@/shared/api/client';
 import { useConfirmAction } from '@/shared/components/confirm-action';
 import { FeatureContent } from '@/shared/components/feature-layout';
+import { platformFilterSearch } from '@/shared/lib/platform-filters';
 import { ActionFeedback, AdminFormSheet, AdminHeader } from '../admin-layout';
 import { AdminTable } from '../admin-table';
 import type { Team, User } from '../presentation';
@@ -69,20 +70,20 @@ export default function TeamsPage() {
     <>
       <AdminHeader
         title={t('admin.teams')}
+        titleActions={
+          <Button size="sm" variant="outline" asChild>
+            <Link
+              to={{ pathname: base + '/admin/maintenance', search: platformFilterSearch(search) }}
+            >
+              {t('admin.maintenance')}
+            </Link>
+          </Button>
+        }
         description={t('admin.manageTeamsHelp')}
         action={t('admin.createTeam')}
         disabled={action.busy || !teams.rows}
         onAction={openEditor}
-      >
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-auto min-h-11 whitespace-normal @max-2xl/admin:w-full @2xl/admin:min-h-9"
-          asChild
-        >
-          <Link to={base + '/admin/maintenance'}>{t('admin.maintenance')}</Link>
-        </Button>
-      </AdminHeader>
+      />
       <FeatureContent>
         {!trigger && <ActionFeedback error={action.error} saved={action.saved} />}
         <AdminTable

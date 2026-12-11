@@ -161,6 +161,10 @@ api.defaults.adapter = async (config) => {
   else if ((scenario === 'canonical' || teamFlow) && config.url === '/monitors' && canonicalMonitor) data = teamFlow ? [] : [canonicalMonitor];
   else if (config.url === '/monitors/canonical-a') data = canonicalMonitor;
   else if (config.url?.startsWith("/filters")) data = { services: ["api"], environments: ["dev", "production"], statuses: ["OK"] };
+  else if (config.url?.startsWith('/logs') && scenario === 'log-sort') data = ['Zulu', 'Alpha'].map(Body => ({
+    Timestamp: new Date().toISOString(), TraceId: traceId, SpanId: '1234567890abcdef',
+    SeverityText: 'INFO', ServiceName: 'api', Body, ResourceAttributes: {}, LogAttributes: {},
+  }));
   else if (config.url?.startsWith("/logs")) data = [{
     Timestamp: new Date().toISOString(), TraceId: traceId, SpanId: "1234567890abcdef",
     SeverityText: "INFO", ServiceName: "api", Body: "Fixture log",

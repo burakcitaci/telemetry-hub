@@ -179,6 +179,7 @@ export function MonitorsView({
               searchValue={search}
               onSearchChange={setSearch}
               loading={loading}
+              rowActionColumn="name"
               onRowClick={(monitor) => {
                 setFormDirty(false);
                 setOpenId(monitor.id);

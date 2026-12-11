@@ -41,7 +41,7 @@ export function AppFilterSidebar({
 }: AppFilterSidebarProps) {
   const content = (
     <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
-      <div className="w-full min-w-0 space-y-3 p-1">
+      <div className="w-full min-w-0 space-y-2 px-2 py-2">
         <UnifiedFilterSidebar />
         {children}
       </div>
@@ -53,21 +53,21 @@ export function AppFilterSidebar({
       <Sheet open={mobileOpen} onOpenChange={onMobileOpenChange}>
         <SheetContent
           side="left"
-          className="flex w-[min(20rem,calc(100vw-2rem))] flex-col border-r border-border bg-background p-0 text-foreground lg:hidden"
+          className="flex w-[min(17rem,calc(100vw-2rem))] flex-col gap-2 border-r border-border bg-background p-0 text-foreground lg:hidden"
         >
-          <SheetHeader className="border-b border-border p-4">
+          <SheetHeader className="border-b border-border px-3 py-2 pr-10 text-left">
             <SheetTitle>{title}</SheetTitle>
             <SheetDescription className="sr-only">
               Feature filters
             </SheetDescription>
           </SheetHeader>
-          <div className="min-h-0 flex-1 p-4">{content}</div>
+          {content}
         </SheetContent>
       </Sheet>
       <aside
         aria-label={title}
         className={`hidden min-h-0 min-w-0 shrink-0 flex-col overflow-hidden border-r border-border bg-background text-foreground lg:flex ${
-          open ? "w-64" : "w-12"
+          open ? "w-52" : "w-12"
         }`}
       >
         {open && content}

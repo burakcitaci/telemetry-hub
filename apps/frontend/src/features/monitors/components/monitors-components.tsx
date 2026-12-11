@@ -263,7 +263,7 @@ export const MonitorForm: React.FC<{
   const [logAttribute, setLogAttribute] = useState(initial?.logAttribute ?? '');
   const resolvedLogQuery = resolveLogQuery(query, aggregation, query === displayLogQuery(initial?.query ?? '', initial?.logAttribute) ? logAttribute : undefined);
   const effectiveQuery = type === 'log' ? resolvedLogQuery.query : query;
-  const logBuilderError = type === 'log' ? resolvedLogQuery.error : undefined;
+  const logBuilderError = type === 'log' && 'error' in resolvedLogQuery ? resolvedLogQuery.error : undefined;
   const [noDataPolicy, setNoDataPolicy] = useState<NonNullable<MonitorView['noDataPolicy']>>(initial?.noDataPolicy ?? 'no_data');
   const [preview, setPreview] = useState<{ status: string; value: number | null; unit: string; groups: unknown[] } | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);

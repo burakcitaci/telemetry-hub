@@ -33,7 +33,7 @@
     --chart-4: 270 65% 55%;
     --chart-5: 340 75% 48%;
     --border: 240 6% 90%;
-    --input: 240 5% 52%;
+    --input: 240 4% 57%;
     --ring: 221 83% 48%;
     --radius: 0.5rem;
     --selected: 240 6% 90%;
@@ -234,14 +234,14 @@
 }
 
 @utility type-table-header {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
+  font-size: var(--font-size-caption);
+  line-height: 1rem;
   font-weight: 500;
 }
 
 @utility type-table-cell {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
+  font-size: var(--font-size-caption);
+  line-height: 1rem;
   font-weight: 400;
 }
 
@@ -280,4 +280,16 @@
   line-height: 1.25rem;
   font-weight: 400;
   font-family: var(--font-mono);
+}
+
+[data-slot='data-table']
+  :is(
+    th button,
+    td button,
+    td a,
+    [data-slot='data-table-toolbar'] :is(input, button),
+    [data-slot='data-table-pagination'] button
+  ) {
+  font-size: var(--font-size-caption);
+  line-height: 1rem;
 }

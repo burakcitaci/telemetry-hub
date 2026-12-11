@@ -51,6 +51,7 @@ export function DataTableToolbar<T>({
             value={search.value}
             maxLength={search.maxLength}
             onChange={(event) => search.onChange(event.target.value)}
+
             containerClassName="w-full max-w-xs sm:w-64"
           />
         )}
