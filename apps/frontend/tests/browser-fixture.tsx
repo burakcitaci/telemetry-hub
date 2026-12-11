@@ -108,6 +108,10 @@ api.defaults.adapter = async (config) => {
     if (config.method === 'post') maintenance.push({ id: 'window-a', ...JSON.parse(String(config.data)) });
     data = config.method === 'post' ? maintenance.at(-1) : [...maintenance];
   }
+  else if (operations && config.url === '/admin/maintenance/window-a/cancel' && config.method === 'post') {
+    maintenance[0].cancelled_at = new Date().toISOString();
+    data = maintenance[0];
+  }
   else if (operations && config.url === '/alerts/alert-a/triage') {
     if (config.method === 'patch') {
       triage = { ...triage, version: 1, acknowledgment: { by: 'admin@example.test', at: new Date().toISOString() } };

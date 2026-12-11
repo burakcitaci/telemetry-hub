@@ -12,14 +12,19 @@ test(
   async () => {
     const browser = await browserFixture();
     try {
-      await browser.viewport(390);
       await browser.navigate('/org/demo/admin?env=production');
+      await browser.viewport(390);
       await browser.wait("document.querySelector('main h1')?.textContent === 'Administration'");
       assert.deepEqual(
         await browser.evaluate(
           `[...document.querySelectorAll('main nav a')].map(link => link.pathname)`,
         ),
-        ['/org/demo/admin/users', '/org/demo/admin/teams', '/org/demo/admin/ingestion-keys'],
+        [
+          '/org/demo/admin/users',
+          '/org/demo/admin/teams',
+          '/org/demo/admin/ingestion-keys',
+          '/org/demo/admin/maintenance',
+        ],
       );
       assert.equal(
         await browser.evaluate("Boolean(document.querySelector('main form, main table'))"),

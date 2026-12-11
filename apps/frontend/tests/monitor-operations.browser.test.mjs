@@ -12,16 +12,27 @@ const choose = (selector, value) => `{
 test('team overview connects notification routing, maintenance, alert triage, and monitor templates', { timeout: 60_000 }, async () => {
   const browser = await browserFixture();
   try {
-    await browser.navigate('/org/demo/admin/teams/platform?case=operations');
+    await browser.navigate('/org/demo/admin/teams/platform?case=operations&env=production');
     await browser.wait("document.querySelector('h1')?.textContent === 'Platform'");
     await browser.wait("document.body.textContent.includes('Owned services') && document.body.textContent.includes('API telemetry')");
+    assert.equal(
+      await browser.evaluate("window.__requests.some(request => request.url.endsWith('/notifications'))"),
+      false,
+    );
+    await browser.evaluate("document.querySelector('main a[href*=\"/notifications\"]').click()");
     await browser.wait("Boolean(document.querySelector('select[name=destination]'))");
+    assert.equal(await browser.evaluate("location.pathname + location.search"), '/org/demo/admin/teams/platform/notifications?env=production');
     await browser.evaluate(choose('select[name=destination]', 'ops'));
     await browser.evaluate(button('Save routing') + '.click()');
     await browser.wait("Boolean(" + button('Send test to saved destination') + ") && !" + button('Send test to saved destination') + ".disabled");
     await browser.evaluate(button('Send test to saved destination') + '.click()');
     await browser.wait("document.querySelector('[aria-label=\"Test delivery history\"]')?.textContent.includes('SENT')");
+    await browser.evaluate("[...document.querySelectorAll('main a')].find(link => link.textContent === 'Back to team').click()");
+    await browser.wait("document.querySelector('h1')?.textContent === 'Platform'");
     await browser.evaluate("[...document.querySelectorAll('a')].find(link => link.textContent === 'Schedule maintenance').click()");
+    await browser.wait("document.querySelector('main')?.textContent.includes('No maintenance windows yet.')");
+    assert.equal(await browser.evaluate("Boolean(document.querySelector('input[name=starts_at]'))"), false);
+    await browser.evaluate(button('Schedule maintenance') + '.click()');
     await browser.wait("Boolean(document.querySelector('input[name=starts_at]'))");
     assert.equal(await browser.evaluate("document.querySelector('select[name=team_id]').value"), 'platform');
     await browser.evaluate(`{
@@ -31,7 +42,22 @@ test('team overview connects notification routing, maintenance, alert triage, an
       form.elements.ends_at.value = '2099-01-01T11:00';
       form.requestSubmit();
     }`);
-    await browser.wait("document.body.textContent.includes('Deploy API · Scheduled')");
+    await browser.wait("!document.querySelector('[role=dialog]') && [...document.querySelectorAll('main tbody tr')].some(row => row.textContent.includes('Deploy API') && row.textContent.includes('Scheduled'))");
+    await browser.wait("document.activeElement.textContent.trim() === 'Schedule maintenance'");
+    const filterWindows = (value) => browser.evaluate(`{
+      const input = document.querySelector('main input[aria-label="Search maintenance windows…"]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(value)});
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }`);
+    await filterWindows('missing-window');
+    await browser.wait("document.querySelector('main tbody')?.textContent.includes('No results.')");
+    await filterWindows('Deploy');
+    await browser.wait("document.querySelector('main tbody')?.textContent.includes('Deploy API')");
+    await browser.evaluate(button('Cancel window') + '.click()');
+    await browser.wait("document.querySelector('[role=alertdialog]')?.textContent.includes('Deploy API')");
+    await browser.evaluate(button('Confirm') + '.click()');
+    await browser.wait("document.querySelector('main tbody')?.textContent.includes('Cancelled')");
+    assert.equal(await browser.evaluate("Boolean(" + button('Cancel window') + ")"), false);
     await browser.evaluate('history.back()');
     await browser.wait("document.querySelector('h1')?.textContent === 'Platform'");
     await browser.evaluate("[...document.querySelectorAll('a')].find(link => link.textContent === 'Open team alert history').click()");
