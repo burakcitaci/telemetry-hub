@@ -166,7 +166,6 @@ export default function UsersPage() {
           {...users}
           rows={members}
           columns={columns}
-          titleColumn="email"
           searchPlaceholder={t('admin.searchUsers')}
           emptyLabel={t(activeFilter ? 'admin.noMatchingMembers' : 'admin.noUsers')}
         />

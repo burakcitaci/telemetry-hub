@@ -96,7 +96,7 @@ export default function ConnectApplicationPage() {
   return (
     <PageLayout>
       <FeatureHeader title={t('connect.title')} description={t('connect.description')} />
-      <div className="max-w-2xl space-y-4 pt-4">
+      <div className="max-w-2xl space-y-4">
         {!connection && <form className="space-y-3 rounded-md border p-4" onSubmit={async event => {
           event.preventDefault();
           if (busy) return;
@@ -116,13 +116,13 @@ export default function ConnectApplicationPage() {
           } catch { setError(true); }
           finally { setBusy(false); }
         }}>
-          <label className="block space-y-1 text-sm">{t('connect.service')}
+          <label className="block space-y-1 type-form-label">{t('connect.service')}
             <Input name="service" required maxLength={100} pattern="[A-Za-z0-9_.-]+" placeholder="checkout-api" /></label>
-          <label className="block space-y-1 text-sm">{t('connect.environment')}
+          <label className="block space-y-1 type-form-label">{t('connect.environment')}
             <Input name="env" required maxLength={64} pattern="[A-Za-z0-9][A-Za-z0-9_.-]*" defaultValue="local" /></label>
-          <label className="block space-y-1 text-sm">{t('connect.team')}
+          <label className="block space-y-1 type-form-label">{t('connect.team')}
             <select name="team" required defaultValue={session.teamId ?? session.teams[0] ?? ''}
-              className="block h-9 w-full rounded-md border bg-background px-2">
+              className="block h-control w-full rounded-md border border-input bg-input-surface px-2">
               <option value="" disabled>{t('connect.team')}</option>
               {session.teams.map(team => <option key={team}>{team}</option>)}
             </select></label>

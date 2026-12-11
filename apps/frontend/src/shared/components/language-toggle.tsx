@@ -4,7 +4,7 @@ import { languages, setLanguage, type Language } from '@/shared/i18n';
 export function LanguageToggle() {
   const { i18n, t } = useTranslation();
   return (
-    <label className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+    <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
       <span className="sr-only">{t('language.label')}</span>
       <select
         aria-label={t('language.label')}

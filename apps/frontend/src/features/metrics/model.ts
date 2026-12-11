@@ -9,13 +9,6 @@ export const SIDEBAR_STORAGE_KEY = 'metrics-explorer:sidebar';
 
 export const MAIN_MIN_WIDTH = 720;
 
-export const PALETTE = Array.from(
-  { length: 5 },
-  (_, index) => `hsl(var(--chart-${index + 1}))`,
-);
-
-export const colorFor = (i: number) => PALETTE[i % PALETTE.length];
-
 export const FACET_DEFS: FacetDefinition[] = [
   {
     key: 'service.name',

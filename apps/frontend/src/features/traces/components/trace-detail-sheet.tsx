@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { TraceStatusBadge } from './trace-status-badge';
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -52,13 +52,6 @@ interface TraceDetailSheetProps {
     isOpen: boolean;
     onClose: () => void;
     onCloseFocus?: () => void;
-}
-
-function StatusBadge({ status }: { status: string }) {
-    const normalized = status.toUpperCase();
-    if (normalized === "ERROR") return <Badge variant="destructive">Error</Badge>;
-    if (normalized === "OK") return <Badge variant="success">OK</Badge>;
-    return <Badge variant="secondary">{status || "Unset"}</Badge>;
 }
 
 export function TraceDetailSheet({
@@ -255,7 +248,7 @@ export function TraceDetailSheet({
                             <span className="block truncate text-xs font-medium">
                                 {span.SpanName}
                             </span>
-                            <span className="block truncate text-[11px] text-muted-foreground">
+                            <span className="block truncate text-xs text-muted-foreground">
                                 {span.ServiceName}
                             </span>
                         </span>
@@ -265,7 +258,7 @@ export function TraceDetailSheet({
                                     "block h-2 rounded-sm",
                                     span.StatusCode.toUpperCase() === "ERROR"
                                         ? "bg-destructive"
-                                        : "bg-blue-500/80",
+                                        : "bg-information/80",
                                 )}
                                 style={{ marginLeft: `${safeOffset}%`, width: `${width}%` }}
                             />
@@ -375,7 +368,7 @@ export function TraceDetailSheet({
                             <div className="pl-4">
                                 <span className="text-muted-foreground">Status</span>
                                 <div className="mt-0.5">
-                                    <StatusBadge status={traceSummary.status} />
+                                    <TraceStatusBadge status={traceSummary.status} />
                                 </div>
                             </div>
                         </div>
@@ -399,7 +392,7 @@ export function TraceDetailSheet({
                             <TabsContent value="trace" className="m-0 min-h-0 flex-1">
                                 <div className="grid h-full min-h-0 grid-rows-[minmax(220px,0.8fr)_minmax(260px,1.2fr)] sm:grid-cols-[minmax(0,1.25fr)_minmax(300px,0.75fr)] sm:grid-rows-1">
                                     <section className="flex min-h-0 min-w-0 flex-col border-b border-border sm:border-b-0 sm:border-r">
-                                        <div className="grid h-9 grid-cols-[minmax(136px,0.9fr)_minmax(90px,1.1fr)_64px] items-center gap-3 border-b bg-muted/30 px-3 pl-10 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                                        <div className="grid h-9 grid-cols-[minmax(136px,0.9fr)_minmax(90px,1.1fr)_64px] items-center gap-3 border-b bg-muted/30 px-3 pl-10 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                                             <span>Span</span>
                                             <span>Timeline</span>
                                             <span className="text-right">Duration</span>
@@ -418,7 +411,7 @@ export function TraceDetailSheet({
                                                             <h3 className="break-all text-sm font-semibold">
                                                                 {selectedSpan.SpanName}
                                                             </h3>
-                                                            <StatusBadge status={selectedSpan.StatusCode} />
+                                                            <TraceStatusBadge status={selectedSpan.StatusCode} />
                                                         </div>
                                                         <p className="text-xs text-muted-foreground">
                                                             {selectedSpan.ServiceName}

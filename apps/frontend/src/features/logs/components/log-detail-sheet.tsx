@@ -139,7 +139,7 @@ export function LogDetailSheet({ log, isOpen, onClose }: LogDetailSheetProps) {
 
               <section className="flex min-h-0 min-w-0 flex-col bg-muted/10">
                 <div className="flex h-9 shrink-0 items-center justify-between border-b bg-muted/30 px-4">
-                  <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Message</span>
+                  <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Message</span>
                   <CopyButton value={log.Body} label="Copy message" />
                 </div>
                 <ScrollArea className="min-h-0 flex-1">

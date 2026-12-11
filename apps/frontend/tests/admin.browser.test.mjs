@@ -6,7 +6,7 @@ function button(label, root = 'document') {
   return `[...${root}.querySelectorAll('button')].find(button => button.textContent.trim() === ${JSON.stringify(label)})`;
 }
 
-const cards = "document.querySelector('main [data-slot=data-table-cards]')";
+const rows = "document.querySelector('main table tbody')";
 const fitsViewport = 'document.documentElement.scrollWidth <= document.documentElement.clientWidth';
 
 test(
@@ -44,13 +44,13 @@ test(
         'document.querySelector(\'main nav a[href*="/admin/users"]\').click()',
       );
       await browser.wait(
-        `${cards}?.textContent.includes('admin@example.test')`,
+        `${rows}?.textContent.includes('admin@example.test')`,
       );
       assert.equal(
         await browser.evaluate("document.querySelector('main input').placeholder"),
         'Search users…',
       );
-      assert.equal(await browser.evaluate(`Boolean(${button('Columns')})`), true);
+      assert.equal(await browser.evaluate(`Boolean(${button('View')})`), true);
       assert.equal(await browser.evaluate('location.search'), '?env=production');
       assert.equal(await browser.evaluate("Boolean(document.querySelector('main form'))"), false);
       assert.equal(
@@ -71,22 +71,16 @@ test(
   },
 );
 
-test('Teams keeps actions in view and sort order across phone and desktop layouts', { timeout: 60000 }, async () => {
+test('Teams scrolls horizontally on phones and preserves sort and row actions on desktop', { timeout: 60000 }, async () => {
   const browser = await browserFixture();
   try {
     await browser.navigate('/org/demo/admin/teams?case=team-flow');
     await browser.viewport(320, 640);
-    await browser.wait(`${cards}?.children.length === 2`);
+    await browser.wait(`${rows}?.children.length === 2`);
     assert.equal(await browser.evaluate(fitsViewport), true);
-    assert.equal(await browser.evaluate("Boolean(document.querySelector('main table'))"), false);
     assert.equal(await browser.evaluate(`(() => {
-      const card = ${cards}.firstElementChild;
-      const bounds = card.getBoundingClientRect();
-      const controls = [...card.querySelectorAll('button, a[href*="/monitors"], a[href*="/users"]')];
-      return controls.length === 4 && controls.every(control => {
-        const rect = control.getBoundingClientRect();
-        return rect.left >= bounds.left && rect.right <= bounds.right && rect.height >= 40;
-      });
+      const viewport = document.querySelector('main [data-slot=table-scroll]');
+      return viewport.scrollWidth > viewport.clientWidth && viewport.tabIndex === 0;
     })()`), true);
 
     await browser.evaluate(`${button('Sort')}.focus()`);
@@ -94,13 +88,12 @@ test('Teams keeps actions in view and sort order across phone and desktop layout
     await browser.wait("Boolean(document.querySelector('[role=menuitemradio]'))");
     await browser.evaluate(`[...document.querySelectorAll('[role=menuitemradio]')]
       .find(item => item.textContent.trim() === 'Team name, ascending').click()`);
-    await browser.wait(`${cards}?.firstElementChild.querySelector('a').textContent === 'Operations'`);
+    await browser.wait(`${rows}?.firstElementChild.querySelector('a').textContent === 'Operations'`);
 
     await browser.evaluate("document.getElementById('edit-team-operations').click()");
     await browser.wait("document.querySelector('[role=dialog] input[name=name]')?.value === 'Operations'");
     await browser.viewport(1280);
     await browser.wait("document.querySelector('main tbody tr a')?.textContent === 'Operations'");
-    assert.equal(await browser.evaluate(`Boolean(${cards})`), false);
     assert.equal(await browser.evaluate("document.querySelector('main th[aria-sort=ascending]')?.textContent"), 'Team name');
     assert.equal(await browser.evaluate("document.querySelectorAll('#edit-team-operations').length"), 1);
     await browser.evaluate(`${button('Cancel', "document.querySelector('[role=dialog]')")}.click()`);
@@ -295,7 +288,7 @@ test(
       form.querySelector('button[type=submit]').click();
     })()`);
       await browser.wait(`${keyInput}?.value.includes('fixture_generated') && !${keyDialog}`);
-      await browser.wait(`${cards}?.textContent.includes('worker-api')`);
+      await browser.wait(`${rows}?.textContent.includes('worker-api')`);
       assert.equal(await browser.evaluate(fitsViewport), true);
       const request = await browser.evaluate(
         "window.__requests.find(request => request.url === '/admin/ingestion-keys' && request.method === 'post')",

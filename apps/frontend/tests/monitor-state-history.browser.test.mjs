@@ -7,8 +7,8 @@ test('state history pages through ten events at a time with correct navigation b
   const history = "document.querySelector('[aria-label=\"State history\"]')";
   try {
     await browser.navigate('/org/demo/monitors?case=monitor-history');
-    await browser.wait("Boolean(document.querySelector('div.group.grid'))");
-    await browser.evaluate("document.querySelector('div.group.grid').click()");
+    await browser.wait("Boolean(document.querySelector('table[aria-label=Monitors] tbody tr[data-slot=data-table-row]'))");
+    await browser.evaluate("document.querySelector('table[aria-label=Monitors] tbody tr[data-slot=data-table-row]').click()");
     await browser.wait(`${history}?.querySelectorAll('li').length === 10`);
     const rows = () => browser.evaluate(`[...${history}.querySelectorAll('li')].map(row => row.lastElementChild.textContent.trim())`);
     const click = direction => browser.evaluate(`document.querySelector('[aria-label="${direction} state history page"]').click()`);
@@ -24,7 +24,7 @@ test('state history pages through ten events at a time with correct navigation b
     await browser.viewport(390, 844);
     assert.equal(await browser.evaluate(`${history}.scrollWidth > ${history}.clientWidth`), false);
     await browser.key('Escape', 'Escape', 27);
-    await browser.evaluate("document.querySelector('div.group.grid').click()");
+    await browser.evaluate("document.querySelector('table[aria-label=Monitors] tbody tr[data-slot=data-table-row]').click()");
     await browser.wait(`${history}?.innerText.includes('1–10 of 23 events')`);
   } finally { await browser.close(); }
 });

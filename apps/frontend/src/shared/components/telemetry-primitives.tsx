@@ -1,22 +1,30 @@
 import type { ComponentProps } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { TelemetryWidget } from './telemetry-widget';
 
-export type TelemetryStatus = 'neutral' | 'success' | 'warning' | 'critical';
+export type TelemetryStatus =
+  'neutral' | 'success' | 'warning' | 'critical' | 'information' | 'stale' | 'unavailable';
 
 const valueColors: Record<TelemetryStatus, string> = {
   neutral: 'text-foreground',
   success: 'text-success',
   warning: 'text-warning',
   critical: 'text-destructive',
+  information: 'text-information',
+  stale: 'text-stale',
+  unavailable: 'text-unavailable',
 };
 
-const badgeColors: Record<TelemetryStatus, string> = {
-  neutral: 'border-border/60 bg-muted/30 text-muted-foreground',
-  success: 'border-success/30 bg-success/10 text-success',
-  warning: 'border-warning/30 bg-warning/10 text-warning',
-  critical: 'border-destructive/30 bg-destructive/10 text-destructive',
+const statusVariants: Record<TelemetryStatus, ComponentProps<typeof Badge>['variant']> = {
+  neutral: 'secondary',
+  success: 'success',
+  warning: 'warning',
+  critical: 'destructive',
+  information: 'info',
+  stale: 'stale',
+  unavailable: 'unavailable',
 };
 
 const statusLabels: Record<TelemetryStatus, string> = {
@@ -24,15 +32,14 @@ const statusLabels: Record<TelemetryStatus, string> = {
   success: 'Healthy',
   warning: 'Warning',
   critical: 'Critical',
+  information: 'Active',
+  stale: 'Stale',
+  unavailable: 'Unavailable',
 };
 
 type StatusSpanProps = ComponentProps<'span'> & { status?: TelemetryStatus };
 
-export function DataValue({
-  status = 'neutral',
-  className,
-  ...props
-}: StatusSpanProps) {
+export function DataValue({ status = 'neutral', className, ...props }: StatusSpanProps) {
   return (
     <span
       {...props}
@@ -52,31 +59,17 @@ export function StatusBadge({
   ...props
 }: StatusSpanProps) {
   return (
-    <span
+    <Badge
       {...props}
-      className={cn(
-        'inline-flex items-center whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide',
-        badgeColors[status],
-        className,
-      )}
+      variant={statusVariants[status]}
+      className={cn('whitespace-nowrap', className)}
     >
       {children ?? statusLabels[status]}
-    </span>
+    </Badge>
   );
 }
 
 /** Put content directly inside; CardContent/CardHeader add their own padding. */
-export function MetricCard({
-  className,
-  ...props
-}: ComponentProps<typeof Card>) {
-  return (
-    <TelemetryWidget
-      {...props}
-      className={cn(
-        'min-w-0',
-        className,
-      )}
-    />
-  );
+export function MetricCard({ className, ...props }: ComponentProps<typeof Card>) {
+  return <TelemetryWidget {...props} className={cn('min-w-0', className)} />;
 }

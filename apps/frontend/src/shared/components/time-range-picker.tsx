@@ -96,9 +96,9 @@ export function TimeRangePicker({ value, onChange, className }: TimeRangePickerP
               className="h-8 text-xs"
             />
             {error ? (
-              <p className="mt-1 text-[10px] text-red-600">{error}</p>
+              <p className="mt-1 text-xs text-destructive">{error}</p>
             ) : (
-              <p className="mt-1 text-[10px] text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Examples: <code>6h</code>, <code>since 3pm</code>, <code>today</code>,{' '}
                 <code>Jan 1 - Jan 2</code>
               </p>
@@ -106,7 +106,7 @@ export function TimeRangePicker({ value, onChange, className }: TimeRangePickerP
           </div>
 
           {/* Presets */}
-          <div className="mb-1 flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+          <div className="mb-1 flex items-center gap-1.5 text-xs uppercase tracking-wide text-muted-foreground">
             <Calendar className="h-3 w-3" />
             Presets
           </div>
@@ -123,7 +123,7 @@ export function TimeRangePicker({ value, onChange, className }: TimeRangePickerP
                 }`}
               >
                 <span>{p.label}</span>
-                <span className="font-mono text-[10px] opacity-60">{p.value}</span>
+                <span className="font-mono text-xs opacity-60">{p.value}</span>
               </button>
             ))}
           </div>

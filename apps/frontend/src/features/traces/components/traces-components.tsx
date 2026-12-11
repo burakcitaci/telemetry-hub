@@ -1,27 +1,18 @@
 import { PanelLeft } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TraceSummary } from '@/features/traces/types';
-import { DataTableColumnHeader } from '@/shared/components/data-table';
 import { Badge } from '@/components/ui/badge';
+import { TraceStatusBadge } from './trace-status-badge';
 import { Button } from '@/components/ui/button';
 import {
   formatDuration,
   formatTelemetryTimestamp,
 } from '@/shared/lib/telemetry';
 
-export function statusBadge(status: string) {
-  const normalized = status.toUpperCase();
-  if (normalized === 'ERROR') return <Badge variant="destructive">Error</Badge>;
-  if (normalized === 'OK') return <Badge variant="success">OK</Badge>;
-  return <Badge variant="secondary">{status || 'Unset'}</Badge>;
-}
-
 export const columns: ColumnDef<TraceSummary>[] = [
   {
     accessorKey: 'Timestamp',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Timestamp" />
-    ),
+    header: 'Timestamp',
     cell: ({ row }) => (
       <span className="whitespace-nowrap text-xs tracking-tight text-muted-foreground">
         {formatTelemetryTimestamp(row.original.Timestamp)}
@@ -30,18 +21,14 @@ export const columns: ColumnDef<TraceSummary>[] = [
   },
   {
     accessorKey: 'ServiceName',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Service" />
-    ),
+    header: 'Service',
     cell: ({ row }) => (
       <Badge variant="outline">{row.original.ServiceName}</Badge>
     ),
   },
   {
     accessorKey: 'SpanName',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Operation" />
-    ),
+    header: 'Operation',
     cell: ({ row }) => (
       <span
         className="block max-w-xl truncate text-xs tracking-tight"
@@ -53,9 +40,7 @@ export const columns: ColumnDef<TraceSummary>[] = [
   },
   {
     accessorKey: 'TraceId',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Trace ID" />
-    ),
+    header: 'Trace ID',
     cell: ({ row }) => (
       <span className="block max-w-xl truncate text-xs tracking-tight">
         {row.original.TraceId}
@@ -64,31 +49,28 @@ export const columns: ColumnDef<TraceSummary>[] = [
   },
   {
     accessorKey: 'Duration',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Duration" />
-    ),
+    meta: { align: 'right' },
+    header: 'Duration',
     cell: ({ row }) => (
-      <span className="whitespace-nowrap text-xs text-muted-foreground">
+      <span className="whitespace-nowrap text-muted-foreground">
         {formatDuration(row.original.Duration)}
       </span>
     ),
   },
   {
     accessorKey: 'SpanCount',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Spans" />
-    ),
+    meta: { align: 'right' },
+    header: 'Spans',
     cell: ({ row }) => (
-      <span className="text-xs text-muted-foreground">
+      <span className="text-muted-foreground">
         {row.original.SpanCount}
       </span>
     ),
   },
   {
     accessorKey: 'ServiceCount',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Services" />
-    ),
+    meta: { align: 'right' },
+    header: 'Services',
     cell: ({ row }) => (
       <span className="text-xs text-muted-foreground">
         {row.original.ServiceCount}
@@ -97,10 +79,8 @@ export const columns: ColumnDef<TraceSummary>[] = [
   },
   {
     accessorKey: 'StatusCode',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Status" />
-    ),
-    cell: ({ row }) => statusBadge(row.original.StatusCode),
+    header: 'Status',
+    cell: ({ row }) => <TraceStatusBadge status={row.original.StatusCode} />,
   },
 ];
 
@@ -130,7 +110,7 @@ export const TracesSidebarShell: React.FC<{
       {/* Header — matches the metrics page look:
           uppercase muted title on the left, collapse icon on the right. */}
       <div className="flex shrink-0 items-center justify-between border-b px-3 py-2">
-        <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           Filters
         </span>
         <Button

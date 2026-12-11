@@ -75,7 +75,7 @@ export function DetailField({
         className,
       )}
     >
-      <dt className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </dt>
       <dd className="mt-1 flex min-w-0 items-start justify-between gap-2 text-sm">

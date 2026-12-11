@@ -1,3 +1,4 @@
+import { chartAxis, chartGrid } from '@/shared/lib/chart-theme';
 import { readPlatformFilters } from '@/shared/lib/platform-filters';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -188,7 +189,7 @@ export function MetricsView({
                     <span className="block truncate font-mono text-xs">
                       {m.metricName}
                     </span>
-                    <span className="block truncate text-[10px] opacity-70">
+                    <span className="block truncate text-xs opacity-70">
                       {m.serviceName ?? "—"} · {m.metricType}
                     </span>
                   </span>
@@ -220,7 +221,7 @@ export function MetricsView({
                   onChange={setFacetSelection}
                 />
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <span className="text-xs uppercase tracking-wide text-muted-foreground">
                     Group by
                   </span>
                   {facets.map((facet) => {
@@ -248,7 +249,7 @@ export function MetricsView({
                     );
                   })}
                   {groupBy.length === 0 && (
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       (one merged series)
                     </span>
                   )}
@@ -274,7 +275,7 @@ export function MetricsView({
                     ? `Latest observation · ${summaryStats.latestGroup} · ${summaryStats.latestTimestamp}`
                     : "Current — no valid observation time"}
                   value={formatValue(summaryStats.latest, activeUnit)}
-                  color="text-primary dark:text-primary"
+                  color="text-primary"
                 />
                 <MetricStatCard
                   label="Average"
@@ -283,12 +284,12 @@ export function MetricsView({
                 <MetricStatCard
                   label="Max"
                   value={formatValue(summaryStats.max, activeUnit)}
-                  color="text-warning dark:text-warning"
+                  color="text-warning"
                 />
                 <MetricStatCard
                   label="Min"
                   value={formatValue(summaryStats.min, activeUnit)}
-                  color="text-success dark:text-success"
+                  color="text-success"
                 />
               </TelemetryGrid>
             )}
@@ -371,9 +372,7 @@ export function MetricsView({
                           margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
                         >
                           <CartesianGrid
-                            strokeDasharray="3 3"
-                            className="stroke-muted"
-                            vertical={false}
+                            {...chartGrid}
                           />
                           <XAxis
                             dataKey="timestampMs"
@@ -381,17 +380,13 @@ export function MetricsView({
                             scale="time"
                             domain={["dataMin", "dataMax"]}
                             tickFormatter={(value) => formatTime(new Date(value).toISOString())}
-                            tick={{ fontSize: 10 }}
-                            tickLine={false}
-                            axisLine={false}
+                            {...chartAxis}
                             interval="preserveStartEnd"
                             height={20}
                           />
                           <YAxis
                             domain={yDomain}
-                            tick={{ fontSize: 10 }}
-                            tickLine={false}
-                            axisLine={false}
+                            {...chartAxis}
                             width={64}
                             tickFormatter={(v) => formatValue(v, activeUnit)}
                           />
@@ -437,9 +432,7 @@ export function MetricsView({
                             ))}
                           </defs>
                           <CartesianGrid
-                            strokeDasharray="3 3"
-                            className="stroke-muted"
-                            vertical={false}
+                            {...chartGrid}
                           />
                           <XAxis
                             dataKey="timestampMs"
@@ -447,18 +440,14 @@ export function MetricsView({
                             scale="time"
                             domain={["dataMin", "dataMax"]}
                             tickFormatter={(value) => formatTime(new Date(value).toISOString())}
-                            tick={{ fontSize: 10 }}
-                            tickLine={false}
-                            axisLine={false}
+                            {...chartAxis}
                             interval="preserveStartEnd"
                             tickMargin={8}
                             height={30}
                           />
                           <YAxis
                             domain={yDomain}
-                            tick={{ fontSize: 10 }}
-                            tickLine={false}
-                            axisLine={false}
+                            {...chartAxis}
                             width={80}
                             tickFormatter={(v) => formatValue(v, activeUnit)}
                           />
@@ -484,9 +473,7 @@ export function MetricsView({
                           margin={{ top: 4, right: 8, left: 0, bottom: 15 }}
                         >
                           <CartesianGrid
-                            strokeDasharray="3 3"
-                            className="stroke-muted"
-                            vertical={false}
+                            {...chartGrid}
                           />
                           <XAxis
                             dataKey="timestampMs"
@@ -494,18 +481,14 @@ export function MetricsView({
                             scale="time"
                             domain={["dataMin", "dataMax"]}
                             tickFormatter={(value) => formatTime(new Date(value).toISOString())}
-                            tick={{ fontSize: 10 }}
-                            tickLine={false}
-                            axisLine={false}
+                            {...chartAxis}
                             interval="preserveStartEnd"
                             tickMargin={8}
                             height={30}
                           />
                           <YAxis
                             domain={yDomain}
-                            tick={{ fontSize: 10 }}
-                            tickLine={false}
-                            axisLine={false}
+                            {...chartAxis}
                             width={80}
                             tickFormatter={(v) => formatValue(v, activeUnit)}
                           />
@@ -585,7 +568,7 @@ export function MetricsView({
               </FeaturePanelHeader>
               <CardContent>
                 {tableRows.length ? (
-                  <DataTable columns={columns} data={tableRows} />
+                  <DataTable label="Metric samples" columns={columns} data={tableRows} density="compact" />
                 ) : (
                   <p className="py-6 text-center text-sm text-muted-foreground">
                     No data points yet

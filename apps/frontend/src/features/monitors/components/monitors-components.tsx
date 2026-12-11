@@ -30,14 +30,12 @@ import { readPlatformFilters } from '@/shared/lib/platform-filters';
 import { resolveTelemetryRange } from '@/shared/lib/telemetry';
 import {
 Activity,
-Bell,
 BellOff,
 Filter,
 Info,
 Pause,
 Play,
 RefreshCw,
-Trash2,
 X,
 } from 'lucide-react';
 import React,{ useEffect,useMemo,useRef,useState } from 'react';
@@ -46,10 +44,8 @@ import { monitorPayload } from '../api';
 import { calculationLabels } from '../log-builder';
 import { displayLogQuery,resolveLogQuery } from '../log-query-input';
 import { MonitorConditionSummary } from './monitor-condition-summary';
-import { MonitorGraph } from './monitor-graph';
 import { MonitorHistoryChart } from './monitor-history-chart';
 import { MonitorStateHistory } from './monitor-state-history';
-export { MonitorGraph } from './monitor-graph';
 
 export const typeIcon = (t: MonitorType) =>
   t === 'metric' ? (
@@ -59,13 +55,6 @@ export const typeIcon = (t: MonitorType) =>
   ) : (
     <Info className="h-3.5 w-3.5" />
   );
-
-export const StatusDot: React.FC<{
-  status: MonitorStatus;
-  pulse?: boolean;
-}> = ({ status, pulse }) => (
-  <span className="relative inline-flex h-2.5 w-2.5 shrink-0"></span>
-);
 
 export const StatusBadge: React.FC<{ status: MonitorStatus }> = ({
   status,
@@ -86,140 +75,18 @@ export const StatusBadge: React.FC<{ status: MonitorStatus }> = ({
 );
 
 export const MutedBadge: React.FC = () => (
-  <span className="inline-flex items-center gap-1 rounded-full border border-border/30 bg-muted/15 px-2 py-0.5 text-xs font-medium text-muted-foreground dark:text-muted-foreground">
+  <span className="inline-flex items-center gap-1 rounded-full border border-border/30 bg-muted/15 px-2 py-0.5 text-xs font-medium text-muted-foreground">
     <BellOff className="h-3 w-3" />
     Muted
   </span>
 );
 
 export const TypeBadge: React.FC<{ type: MonitorType }> = ({ type }) => (
-  <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+  <span className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
     {typeIcon(type)}
     {type}
   </span>
 );
-
-export const TargetIcon: React.FC<{ target: NotificationTarget }> = ({
-  target,
-}) => {
-  const label = { email: '@', slack: '#', webhook: '{}', pagerduty: '!' }[
-    target
-  ];
-  return (
-    <span
-      title={target}
-      className="inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-muted px-1 text-[10px] font-mono text-muted-foreground"
-    >
-      {label}
-    </span>
-  );
-};
-
-export const MonitorRow: React.FC<{
-  monitor: MonitorView;
-  series: MonitorSeries;
-  onToggleMute: (id: string) => void;
-  onOpen: (id: string) => void;
-  onDelete: (id: string) => void;
-}> = ({ monitor, series, onToggleMute, onOpen, onDelete }) => {
-  return (
-    <div
-      tabIndex={0}
-      role="button"
-      className="group grid cursor-pointer grid-cols-[16px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3 transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset @4xl:grid-cols-[16px_minmax(0,1fr)_112px_120px_auto_auto]"
-      onClick={(event) => {
-        const action = (event.target as Element).closest('a,button,input,select,textarea,label,[role="button"],[role="checkbox"]');
-        if (action && action !== event.currentTarget) return;
-        onOpen(monitor.id);
-      }}
-      onKeyDown={(event) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        const action = (event.target as Element).closest('a,button,input,select,textarea,label,[role="button"],[role="checkbox"]');
-        if (action && action !== event.currentTarget) return;
-        event.preventDefault();
-        if (!event.repeat) onOpen(monitor.id);
-      }}
-    >
-      {/* 1. Status dot */}
-      <StatusDot status={monitor.status} pulse={monitor.status === 'Alert'} />
-
-      {/* 2. Name + badges + query (truncates) */}
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="truncate text-sm font-medium">{monitor.name}</span>
-          <TypeBadge type={monitor.type} />
-          {monitor.isMuted && <MutedBadge />}
-        </div>
-        <div className="mt-0.5">
-          <span
-            className="block truncate font-mono text-xs text-muted-foreground"
-            title={monitor.query}
-          >
-            {monitor.type === 'log' ? displayLogQuery(monitor.query, monitor.logAttribute) : monitor.query}
-          </span>
-        </div>
-      </div>
-
-      {/* 3. Sparkline — own fixed column */}
-      <div className="hidden h-7 @4xl:block">
-        <MonitorGraph series={series} status={monitor.status} compact />
-      </div>
-
-      {/* 4. Condition (comparator + threshold + window) */}
-      <div className="hidden flex-col items-end text-xs text-muted-foreground @4xl:flex">
-        <span className="text-foreground font-medium whitespace-nowrap">
-          {monitor.comparator.replace(/_/g, ' ')}{' '}
-          {formatNumber(monitor.threshold)}
-        </span>
-        <span className="whitespace-nowrap">
-          over {monitor.evaluationWindow}
-        </span>
-      </div>
-
-      {/* 5. Last trigger */}
-      <div className="hidden text-right @4xl:block">
-        <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
-          Last trigger
-        </div>
-        <div className="text-xs font-medium whitespace-nowrap">
-          {formatRelative(monitor.lastTriggeredAt)}
-        </div>
-      </div>
-
-      {/* 6. Status badge + actions */}
-      <div className="col-start-2 flex flex-wrap items-center gap-1 @4xl:col-auto">
-        <StatusBadge status={monitor.status} />
-        <div
-          className="flex items-center gap-0.5 transition-opacity @4xl:opacity-0 @4xl:group-hover:opacity-100 @4xl:focus-within:opacity-100"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            title={monitor.isMuted ? 'Unmute' : 'Mute'}
-            onClick={() => onToggleMute(monitor.id)}
-          >
-            {monitor.isMuted ? (
-              <BellOff className="h-3.5 w-3.5" />
-            ) : (
-              <Bell className="h-3.5 w-3.5" />
-            )}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 text-destructive hover:text-destructive"
-            title="Delete"
-            onClick={() => onDelete(monitor.id)}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 export const MonitorDetail: React.FC<{
   monitor: MonitorView;
@@ -350,7 +217,6 @@ export const MonitorDetail: React.FC<{
                     key={e.id}
                     className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2 text-xs"
                   >
-                    <StatusDot status={e.status} />
                     <span className="shrink-0 text-muted-foreground">
                       {new Date(e.at).toLocaleString()}
                     </span>
@@ -362,7 +228,7 @@ export const MonitorDetail: React.FC<{
                   </li>
         )} />
 
-        <div className="px-5 py-3 text-[11px] text-muted-foreground">
+        <div className="px-5 py-3 text-xs text-muted-foreground">
           Created {new Date(monitor.createdAt).toLocaleString()} · Updated{' '}
           {new Date(monitor.updatedAt).toLocaleString()} · Last triggered{' '}
           {formatRelative(monitor.lastTriggeredAt)}
@@ -660,7 +526,7 @@ export const MonitorForm: React.FC<{
                 placeholder="Describe the incident and the steps to investigate."
                 className="text-xs"
               />
-              <p className="mt-1.5 text-[11px] text-muted-foreground">
+              <p className="mt-1.5 text-xs text-muted-foreground">
                 Message is stored with the rule. Evaluation and alert history run in-app; template rendering and external delivery are not configured.
               </p>
             </div>

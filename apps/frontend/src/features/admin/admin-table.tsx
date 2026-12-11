@@ -8,7 +8,6 @@ import { QueryError, ViewSkeleton } from '@/shared/components/view-skeleton';
 interface AdminTableProps<T> {
   rows: T[] | undefined;
   columns: ColumnDef<T>[];
-  titleColumn?: string;
   searchPlaceholder: string;
   enableColumnVisibility?: boolean;
   emptyLabel: string;
@@ -20,7 +19,6 @@ interface AdminTableProps<T> {
 export function AdminTable<T>({
   rows,
   columns,
-  titleColumn = 'name',
   searchPlaceholder,
   enableColumnVisibility,
   emptyLabel,
@@ -43,12 +41,12 @@ export function AdminTable<T>({
         <FeaturePanel aria-busy={loading} className="px-0 @sm/admin:px-3">
           {rows?.length ? (
             <DataTable
-              density="telemetry"
+              label={searchPlaceholder}
+              loading={loading}
               data={rows}
               columns={columns}
               searchPlaceholder={searchPlaceholder}
               enableColumnVisibility={enableColumnVisibility}
-              compactRows={{ title: titleColumn, actions: 'actions' }}
             />
           ) : loading ? (
             <ViewSkeleton showHeader={false} variant="list" label={t('admin.loading')} />
@@ -63,7 +61,7 @@ export function AdminTable<T>({
 
 export function AdminTableActions({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-wrap gap-1 in-[table]:justify-end [&>*]:h-auto [&>*]:min-h-10 [&>*]:max-w-full [&>*]:whitespace-normal">
+    <div className="flex flex-wrap justify-end gap-1 [&>*]:max-w-full [&>*]:whitespace-normal">
       {children}
     </div>
   );

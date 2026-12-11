@@ -3,6 +3,17 @@ import tseslint from 'typescript-eslint';
 import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
 
+const iconImportRestriction = {
+  group: [
+    '@heroicons/**',
+    '@tabler/icons-react',
+    'react-icons',
+    'react-icons/**',
+    '@fortawesome/**',
+  ],
+  message: 'Use Lucide for application icons.',
+};
+
 export default tseslint.config(
   { ignores: ['**/node_modules/**', '**/dist/**', '**/graphify-out/**', '.codex-tools/**'] },
   js.configs.recommended,
@@ -25,5 +36,33 @@ export default tseslint.config(
     files: ['apps/frontend/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: { 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'off' },
+  },
+  {
+    files: ['apps/frontend/src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [iconImportRestriction],
+        },
+      ],
+    },
+  },
+  {
+    files: ['apps/frontend/src/{components,shared}/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            iconImportRestriction,
+            {
+              group: ['@/features/**', '**/features/**', '@/app/**', '**/app/**'],
+              message: 'Compose the feature or app dependency at the consuming boundary.',
+            },
+          ],
+        },
+      ],
+    },
   },
 );

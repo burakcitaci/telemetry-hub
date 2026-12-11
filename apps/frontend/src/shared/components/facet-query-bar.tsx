@@ -277,14 +277,14 @@ export function FacetQueryBar({
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-2">
-                  <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <span className="text-xs uppercase tracking-wide text-muted-foreground">
                     {s.key}
                   </span>
                   <span className="min-w-0 font-mono [overflow-wrap:anywhere]">
                     {s.value}
                   </span>
                 </span>
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {s.count}
                 </span>
               </button>

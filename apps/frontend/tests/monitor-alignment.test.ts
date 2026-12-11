@@ -7,7 +7,7 @@ const source = (path: string) =>
 
 test('monitor history uses valid HSL theme colors for visible value and threshold lines', () => {
   const chart = source('features/monitors/components/monitor-history-chart.tsx');
-  assert.match(chart, /stroke="hsl\(var\(--primary\)\)"/);
+  assert.match(chart, /stroke="hsl\(var\(--chart-1\)\)"/);
   assert.match(chart, /stroke="hsl\(var\(--destructive\)\)"/);
   assert.doesNotMatch(chart, /stroke="var\(/);
   assert.match(chart, /connectNulls=\{false\}/);

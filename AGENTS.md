@@ -9,6 +9,8 @@
 
 ## Engineering-Standards
 
+- **Frontend-Designsystem.** Verwende die Vorgaben in [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) für semantische Tokens, UI-Primitives, Seitenlayouts, Tabellen und Diagramme. Dokumentiere begründete Ausnahmen am betroffenen Einsatzort.
+
 - **Lesbarkeit und Naming.** Verwende fachliche, aussagekräftige Namen, explizite Abhängigkeiten und lokale, möglichst unveränderliche Daten. Folge den Konventionen des betroffenen Moduls, einschließlich `kebab-case` für neue TypeScript-Dateien, `PascalCase` für Komponenten und Typen sowie `camelCase` für Funktionen. Beurteile Methoden nach Verantwortung, Kohäsion und Komplexität. Kommentare erklären Gründe und Invarianten.
 - **Clean Architecture und SOLID.** Richte Abhängigkeiten auf die jeweils stabilere fachliche Schnittstelle aus. Halte pure Regeln und Zustandsübergänge von HTTP, Datenbank, UI und SDKs frei. Verdrahte austauschbare Adapter an Modulgrenzen, etwa die vorhandenen Monitor-Signaladapter, Repository- und Notifier-Verträge. Halte Verträge klein, bewahre ihre Semantik beim Austausch einer Implementierung und erweitere vorhandene Schnittstellen nur bei konkretem Bedarf. Bevorzuge Komposition und direkte, nachvollziehbare Aufrufe.
 - **Abhängigkeiten.** Frontend-Features nutzen UI-Primitives, `shared` und vorhandene fachliche Verträge. Neue gemeinsame Bausteine dürfen weder Feature- noch App-Module importieren. Verdrahte benötigte Feature-Dienste an der konsumierenden Grenze. Die Apps kommunizieren über HTTP/SSE und importieren keinen Quellcode aus dem anderen Workspace. Im Backend gehören NestJS-Provider und bereits exportierte Modulgrenzen in die Verdrahtung. Vermeide neue Importzyklen und direkte Zugriffe auf fremde Speicherimplementierungen.

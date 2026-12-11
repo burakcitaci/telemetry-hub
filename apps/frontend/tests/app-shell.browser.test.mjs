@@ -5,8 +5,8 @@ test("FE-A6: retry keeps original scope, logout/login resets investigation, moni
   const browser = await browserFixture();
   try {
     await browser.navigate("/org/demo/traces?env=dev&case=retry");
-    await browser.wait("Boolean(document.querySelector('tbody tr td'))");
-    await browser.evaluate("document.querySelector('tbody tr').click()");
+    await browser.wait("Boolean(document.querySelector('tbody tr[data-slot=data-table-row]'))");
+    await browser.evaluate("document.querySelector('tbody tr[data-slot=data-table-row]').click()");
     await browser.wait("document.body.innerText.includes('Fixture query failed')");
     await browser.evaluate("history.pushState({}, '', '?env=production'); dispatchEvent(new PopStateEvent('popstate'))");
     await browser.wait("window.__requests.some(request => request.url === '/traces' && request.params.env === 'production')");
@@ -37,8 +37,8 @@ test("FE-A6: environment change preserves open trace and original scope while li
   const browser = await browserFixture();
   try {
     await browser.navigate("/org/demo/traces?env=dev");
-    await browser.wait("Boolean(document.querySelector('tbody tr td'))");
-    await browser.evaluate("document.querySelector('tbody tr').click()");
+    await browser.wait("Boolean(document.querySelector('tbody tr[data-slot=data-table-row]'))");
+    await browser.evaluate("document.querySelector('tbody tr[data-slot=data-table-row]').click()");
     await browser.wait("Boolean(document.querySelector('[role=dialog]')) && document.querySelector('[role=dialog]').innerText.includes('GET /fixture')");
     await browser.evaluate("history.pushState({}, '', '?env=production'); dispatchEvent(new PopStateEvent('popstate'))");
     await browser.wait("window.__requests.some(request => request.url === '/traces' && request.params.env === 'production')");

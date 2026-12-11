@@ -42,7 +42,7 @@ export const CustomTooltip: React.FC<any> = ({
     (a, b) => Number(b.value ?? -Infinity) - Number(a.value ?? -Infinity),
   );
   return (
-    <div className="rounded-lg border bg-popover p-3 shadow-lg max-h-80 overflow-y-auto">
+    <div className="rounded-lg border bg-popover p-3 text-popover-foreground shadow-md max-h-80 overflow-y-auto">
       <p className="mb-2 text-xs font-medium text-muted-foreground">
         {typeof label === 'number' ? new Date(label).toLocaleString() : label}
       </p>
@@ -99,7 +99,7 @@ export const SeriesLegend: React.FC<{
               }}
             />
             <span className="font-mono truncate max-w-[180px]">{s.label}</span>
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               ({s.data.length})
             </span>
           </button>
@@ -109,7 +109,7 @@ export const SeriesLegend: React.FC<{
         <button
           type="button"
           onClick={onShowAll}
-          className="ml-auto text-[10px] uppercase tracking-wide text-muted-foreground hover:text-foreground"
+          className="ml-auto text-xs uppercase tracking-wide text-muted-foreground hover:text-foreground"
         >
           Show all ({hidden.size} hidden)
         </button>

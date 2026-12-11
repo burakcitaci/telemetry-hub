@@ -13,14 +13,16 @@ AlertDialogHeader,
 AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { DataTable } from '@/shared/components/data-table';
+import { FilterMultiselect } from '@/shared/components/filter-multiselect';
+import { monitorColumns } from './monitor-columns';
+import type { MonitorStatus, MonitorType } from '../model';
 import { AppFilterSidebar } from '@/shared/components/app-filter-sidebar';
 import { FeatureRefreshButton } from '@/shared/components/feature-actions';
 import { FeatureHeader } from '@/shared/components/feature-header';
 import {
 FeatureBody,
 FeatureContent,
-FeatureEmptyState,
-FeatureLoading,
 FeaturePage,
 FeaturePanel
 } from '@/shared/components/feature-layout';
@@ -41,8 +43,7 @@ SheetTitle,
 } from '@/components/ui/sheet';
 import {
 MonitorDetail,
-MonitorForm,
-MonitorRow
+MonitorForm
 } from '@/features/monitors/components/monitors-components';
 
 type MonitorsViewProps = ReturnType<typeof useMonitors>;
@@ -160,23 +161,6 @@ export function MonitorsView({
         {/* List (full width) + Sheet */}
         <FeatureContent>
           <FeaturePanel>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center text-xs text-muted-foreground">
-                {(statusFilter.size > 0 || typeFilter.size > 0 || search) && (
-                  <button
-                    className="text-primary hover:underline"
-                    onClick={() => {
-                      setStatusFilter(new Set());
-                      setTypeFilter(new Set());
-                      setSearch('');
-                    }}
-                  >
-                    Clear filters
-                  </button>
-                )}
-              </div>
-            </div>
-
             {error && (
               <Alert variant="destructive" className="mb-4">
                 <AlertCircle className="h-4 w-4" />
@@ -184,35 +168,41 @@ export function MonitorsView({
               </Alert>
             )}
 
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              {loading && monitors.length === 0 ? (
-                <FeatureLoading />
-              ) : filtered.length === 0 ? (
-                <FeatureEmptyState>
-                  <Bell className="h-8 w-8 text-muted-foreground/50" />
-                  <p className="text-sm text-muted-foreground">
-                    {monitors.length === 0
-                      ? 'No monitor configurations yet. Create one to define a rule.'
-                      : 'No monitors match the current filters.'}
-                  </p>
-                </FeatureEmptyState>
-              ) : (
-                filtered.map((m) => (
-                  <MonitorRow
-                    key={m.id}
-                    monitor={m}
-                    series={seriesById[m.id] ?? { points: [], threshold: 0 }}
-                    onToggleMute={handleToggleMute}
-                    onOpen={(id) => {
-                      setFormDirty(false);
-                      setOpenId(id);
-                      setCreating(false);
-                    }}
-                    onDelete={handleDelete}
-                  />
-                ))
-              )}
-            </div>
+            <DataTable
+              label="Monitors"
+              data={filtered}
+              columns={monitorColumns({ seriesById, onMute: handleToggleMute, onDelete: handleDelete })}
+              getRowId={(monitor) => monitor.id}
+              rowLabel={(monitor) => monitor.name}
+              searchPlaceholder="Search monitors…"
+              manualFiltering
+              searchValue={search}
+              onSearchChange={setSearch}
+              loading={loading}
+              onRowClick={(monitor) => {
+                setFormDirty(false);
+                setOpenId(monitor.id);
+                setCreating(false);
+              }}
+              emptyMessage={monitors.length === 0
+                ? 'No monitor configurations yet. Create one to define a rule.'
+                : 'No monitors match the current filters.'}
+              filters={
+                <>
+                  <FilterMultiselect label="states" values={[...statusFilter]} options={Object.keys(statusCounts)}
+                    onChange={(values) => setStatusFilter(new Set(values as MonitorStatus[]))} />
+                  <FilterMultiselect label="types" values={[...typeFilter]} options={['metric', 'log', 'trace', 'other']}
+                    onChange={(values) => setTypeFilter(new Set(values as MonitorType[]))} />
+                  {(statusFilter.size > 0 || typeFilter.size > 0) && (
+                    <Button type="button" variant="ghost" onClick={() => {
+                      setStatusFilter(new Set());
+                      setTypeFilter(new Set());
+                      setSearch('');
+                    }}>Clear filters</Button>
+                  )}
+                </>
+              }
+            />
           </FeaturePanel>
 
           {/* Detail / form as a right-side sheet */}

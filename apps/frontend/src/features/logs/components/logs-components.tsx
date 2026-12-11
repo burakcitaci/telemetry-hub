@@ -1,6 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import type { LogRecord } from "@/features/logs/types";
-import { DataTableColumnHeader } from "@/shared/components/data-table";
 import { Badge } from "@/components/ui/badge";
 import { severityAccent } from "@/components/utils/severity";
 import { formatTelemetryTimestamp } from "@/shared/lib/telemetry";
@@ -15,7 +14,7 @@ function LogTraceLink({ traceId }: { traceId: string }) {
       type="button"
       title={traceId}
       aria-label={`Open trace ${traceId}`}
-      className="whitespace-nowrap rounded-sm text-xs tracking-tight text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="inline-flex min-h-6 items-center whitespace-nowrap rounded-sm type-technical text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       onClick={(event) => {
         event.stopPropagation();
         openTrace(traceId);
@@ -26,38 +25,35 @@ function LogTraceLink({ traceId }: { traceId: string }) {
   );
 }
 
-export function severityIndicator(severity: string) {
-  const normalized = severity.toUpperCase() || "UNKNOWN";
+function LogSeverity({ severity }: { severity: string }) {
+  const normalized = severity?.trim().toUpperCase() || 'Unknown';
   return (
-    <span
-      role="img"
-      aria-label={`Severity: ${normalized}`}
-      title={normalized}
-      className={`h-5 w-1 shrink-0 rounded-sm ${severityAccent(normalized)}`}
-    />
+    <Badge variant="outline" aria-label={'Severity: ' + normalized}>
+      <span className={'size-2 shrink-0 rounded-full ' + severityAccent(normalized)} aria-hidden="true" />
+      {normalized}
+    </Badge>
   );
 }
 
 export const columns: ColumnDef<LogRecord>[] = [
   {
     accessorKey: "Timestamp",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Timestamp" />
-    ),
-    cell: ({ row }) => (
-      <div className="flex items-center gap-2">
-        {severityIndicator(row.original.SeverityText)}
-        <span className="whitespace-nowrap text-xs tracking-tight text-muted-foreground">
-          {formatTelemetryTimestamp(row.original.Timestamp)}
-        </span>
-      </div>
-    ),
+    header: 'Timestamp',
+    size: 172,
+    cell: ({ row }) => <span className="whitespace-nowrap tabular-nums text-muted-foreground">
+      {formatTelemetryTimestamp(row.original.Timestamp)}
+    </span>,
+  },
+  {
+    accessorKey: "SeverityText",
+    header: "Severity",
+    size: 96,
+    cell: ({ row }) => <LogSeverity severity={row.original.SeverityText} />,
   },
   {
     accessorKey: "ServiceName",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Service" />
-    ),
+    header: 'Service',
+    size: 120,
     cell: ({ row }) => (
       <Badge variant="outline">
         {row.original.ServiceName || "Unknown service"}
@@ -66,12 +62,11 @@ export const columns: ColumnDef<LogRecord>[] = [
   },
   {
     accessorKey: "Body",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Message" />
-    ),
+    header: 'Message',
+    size: 224,
     cell: ({ row }) => (
       <span
-        className="block max-w-xl truncate text-xs tracking-tight"
+        className="block truncate"
         title={row.original.Body}
       >
         {row.original.Body}
@@ -80,9 +75,8 @@ export const columns: ColumnDef<LogRecord>[] = [
   },
   {
     accessorKey: "TraceId",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Trace ID" />
-    ),
+    header: 'Trace ID',
+    size: 116,
     cell: ({ row }) => <LogTraceLink traceId={row.original.TraceId} />,
   },
 ];

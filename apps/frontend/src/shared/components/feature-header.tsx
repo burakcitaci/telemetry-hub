@@ -33,14 +33,14 @@ export function FeatureHeader({
   return (
     <header
       className={cn(
-        "relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border dark:border-[#242936] pb-3 text-foreground",
+        "relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border pb-3 text-foreground",
         className,
       )}
     >
       <div className="min-w-0">
-        <h1 className="text-base font-semibold tracking-tight">{title}</h1>
+        <h1 className="type-page-title tracking-tight">{title}</h1>
         {description && (
-          <div className="mt-1 text-sm text-muted-foreground">
+          <div className="mt-1 type-secondary text-muted-foreground">
             {description}
           </div>
         )}

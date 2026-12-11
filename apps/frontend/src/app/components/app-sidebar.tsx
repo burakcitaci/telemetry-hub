@@ -84,7 +84,7 @@ export function AppSidebar() {
                 </span>
                 <span className="grid min-w-0 flex-1 text-left leading-tight">
                   <span className="truncate text-xs font-semibold">Telemetry Hub</span>
-                  <span className="truncate text-[12px] text-muted-foreground">Observability</span>
+                  <span className="truncate text-xs text-muted-foreground">Observability</span>
                 </span>
               </Link>
             </SidebarMenuButton>
@@ -94,7 +94,7 @@ export function AppSidebar() {
 
       <SidebarContent>
         <SidebarGroup className="p-1.5">
-          <SidebarGroupLabel className="h-7 px-1.5 text-[12px] uppercase tracking-wide">
+          <SidebarGroupLabel className="h-7 px-1.5 text-xs uppercase tracking-wide">
             {t('nav.explorer')}
           </SidebarGroupLabel>
           <SidebarGroupContent>

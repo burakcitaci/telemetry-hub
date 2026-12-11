@@ -52,8 +52,8 @@ test('team overview connects notification routing, maintenance, alert triage, an
       form.elements.ends_at.value = '2099-01-01T11:00';
       form.requestSubmit();
     }`);
-    const maintenanceCards = "document.querySelector('main [data-slot=data-table-cards]')";
-    await browser.wait(`!document.querySelector('[role=dialog]') && ${maintenanceCards}?.textContent.includes('Deploy API') && ${maintenanceCards}.textContent.includes('Scheduled')`);
+    const maintenanceRows = "document.querySelector('main table tbody')";
+    await browser.wait(`!document.querySelector('[role=dialog]') && ${maintenanceRows}?.textContent.includes('Deploy API') && ${maintenanceRows}.textContent.includes('Scheduled')`);
     await browser.wait("document.activeElement.textContent.trim() === 'Schedule maintenance'");
     const filterWindows = (value) => browser.evaluate(`{
       const input = document.querySelector('main input[aria-label="Search maintenance windows…"]');
@@ -63,11 +63,11 @@ test('team overview connects notification routing, maintenance, alert triage, an
     await filterWindows('missing-window');
     await browser.wait("document.querySelector('main')?.textContent.includes('No results.')");
     await filterWindows('Deploy');
-    await browser.wait(`${maintenanceCards}?.textContent.includes('Deploy API')`);
+    await browser.wait(`${maintenanceRows}?.textContent.includes('Deploy API')`);
     await browser.evaluate(button('Cancel window') + '.click()');
     await browser.wait("document.querySelector('[role=alertdialog]')?.textContent.includes('Deploy API')");
     await browser.evaluate(button('Confirm') + '.click()');
-    await browser.wait(`${maintenanceCards}?.textContent.includes('Cancelled')`);
+    await browser.wait(`${maintenanceRows}?.textContent.includes('Cancelled')`);
     assert.equal(await browser.evaluate("Boolean(" + button('Cancel window') + ")"), false);
     await browser.evaluate('history.back()');
     await browser.wait("document.querySelector('h1')?.textContent === 'Platform'");

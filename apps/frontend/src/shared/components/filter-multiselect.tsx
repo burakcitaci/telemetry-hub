@@ -1,15 +1,16 @@
 import { ChevronDown } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
-export function FilterMultiselect({ label, values, options, onChange, disabled = false }: {
-  label: string; values: string[]; options: string[]; onChange: (values: string[]) => void; disabled?: boolean;
+export function FilterMultiselect({ label, values, options, onChange, disabled = false, className }: {
+  label: string; values: string[]; options: string[]; onChange: (values: string[]) => void; disabled?: boolean; className?: string;
 }) {
   const choices = [...new Set([...options, ...values])].filter(value => value !== 'all');
   return <DropdownMenu>
     <DropdownMenuTrigger asChild>
       <Button disabled={disabled} variant="outline" aria-label={`${label}: ${values.length ? values.join(', ') : 'All'}`}
-        className="h-8 w-full min-w-0 justify-between rounded-sm border-border bg-background px-2 text-xs">
+        className={cn("min-w-0 justify-between", className)}>
         <span className="truncate">{values.length ? values.join(', ') : `All ${label}`}</span><ChevronDown className="ml-1 size-3.5 shrink-0" />
       </Button>
     </DropdownMenuTrigger>

@@ -2,18 +2,20 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import '../src/shared/i18n';
 import { DataTable } from '../src/shared/components/data-table';
 import { FeatureBody, FeatureContent } from '../src/shared/components/feature-layout';
 
 // The standalone tsx runner uses classic JSX for files outside src.
 Object.assign(globalThis, { React });
-test('FE-B1: actionable rows are keyboard buttons; read-only rows keep table semantics', () => {
+test('FE-B1: row detail uses a keyboard button inside a semantic table row', () => {
   const props = { columns: [{ accessorKey: 'id' }], data: [{ id: 'row-a' }], enableSearch: false, enablePagination: false };
-  const actionable = renderToStaticMarkup(<DataTable {...props} onRowClick={() => {}} />);
-  assert.match(actionable, /<tr(?=[^>]*tabindex="0")(?=[^>]*role="button")[^>]*>/);
-  assert.match(actionable, /focus-visible:ring/);
+  const actionable = renderToStaticMarkup(<DataTable {...props} rowLabel={row => row.id} onRowClick={() => {}} />);
+  assert.match(actionable, /<tr[^>]*data-slot="data-table-row"/);
+  assert.match(actionable, /<button[^>]*aria-label="Open details · row-a"/);
+  assert.doesNotMatch(actionable, /<tr[^>]*role="button"/);
   const readonly = renderToStaticMarkup(<DataTable {...props} />);
-  assert.doesNotMatch(readonly, /<tr[^>]*role="button"/);
+  assert.doesNotMatch(readonly, /data-table-open-row/);
 });
 
 test('table preserves column widths and cell whitespace inside a scroll container', () => {

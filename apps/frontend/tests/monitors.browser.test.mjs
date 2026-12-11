@@ -6,10 +6,10 @@ test("FE-A3: real monitor row shows Unknown without evaluation evidence", { time
   try {
     await browser.navigate("/org/demo/monitors");
     await browser.wait("document.body.innerText.includes('Fixture monitor')");
-    const row = await browser.evaluate("[...document.querySelectorAll('div.group.grid')].find(row => row.innerText.includes('Fixture monitor')).innerText");
+    const row = await browser.evaluate("[...document.querySelectorAll('table[aria-label=Monitors] tbody tr[data-slot=data-table-row]')].find(row => row.innerText.includes('Fixture monitor')).innerText");
     assert.match(row, /Unknown/i);
     assert.doesNotMatch(row, /\bOK\b/);
-    await browser.evaluate("document.querySelector('div.group.grid').click()");
+    await browser.evaluate("document.querySelector('table[aria-label=Monitors] tbody tr[data-slot=data-table-row]').click()");
     await browser.wait("Boolean(document.querySelector('[role=dialog]'))");
     const detail = await browser.evaluate("document.querySelector('[role=dialog]').innerText");
     assert.match(detail, /Awaiting first evaluation/);

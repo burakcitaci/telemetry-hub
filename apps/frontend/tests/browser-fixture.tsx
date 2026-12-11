@@ -45,6 +45,19 @@ api.defaults.adapter = async (config) => {
   else if (config.url?.startsWith("/metrics")) data = {
     metrics: [{ tableName: "otel_metrics_gauge", metricType: "gauge", serviceName: "api", metricName: "load" }],
   };
+  else if (config.url === '/v1/infrastructure/status' && scenario === 'infrastructure-table') data = {
+    collectedAt: new Date().toISOString(),
+    metricsAvailable: false,
+    nodes: [],
+    namespaces: [{ name: 'default', phase: 'Active', status: 'ok' }, { name: 'system', phase: 'Active', status: 'ok' }],
+    workloads: [],
+    pods: [{
+      id: 'api-pod', name: 'api-1', nodeName: 'node-a', namespace: 'default', status: 'ok',
+      phase: 'Running', restarts: 0,
+      containers: [{ name: 'api', image: 'api:v1', ready: true, restarts: 0, state: 'running' }],
+    }],
+    services: [],
+  };
   else if (config.url?.startsWith("/services/api/metrics")) data = scenario === "service-empty" ? null : {
     request_count: null, error_count: null, avg_duration: null,
     p50_duration: 0, p95_duration: null, p99_duration: null,
@@ -176,6 +189,11 @@ api.defaults.adapter = async (config) => {
       data = createdLegacyMonitor;
     } else if (config.url === '/monitors/legacy-created' && config.method === 'get') {
       data = createdLegacyMonitor;
+    } else if (scenario === 'monitor-pagination' && config.url === '/monitors') {
+      const revision = (window as any).__requests.filter((request: any) => request.url === '/monitors').length;
+      data = Array.from({ length: 24 }, (_, index) => ({
+        ...monitor, id: 'monitor-' + index, name: 'Monitor ' + (index + 1) + ' · Revision ' + revision,
+      }));
     } else {
       data = config.url?.endsWith("/mute") && config.method === "post" ? { ...monitor, isMuted: JSON.parse(String(config.data)).isMuted }
         : config.method === "put" ? { ...monitor, isMuted: true }

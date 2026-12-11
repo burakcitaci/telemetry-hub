@@ -16,7 +16,7 @@ export function GlobalHeader() {
       <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
         <Building2 className="size-3.5" aria-hidden="true" />
         <span className="truncate font-semibold text-foreground">{session.tenantSlug}</span>
-        <span className="rounded-sm border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wider">
+        <span className="rounded-sm border border-border px-1.5 py-0.5 text-xs uppercase tracking-wider">
           {session.role}
         </span>
       </div>

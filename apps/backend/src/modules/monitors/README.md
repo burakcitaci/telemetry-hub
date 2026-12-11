@@ -124,7 +124,7 @@ Rules start with threshold state OK. A crossing emits FIRING once; returning acr
 
 The default notifier writes one JSON alert line to stdout. To enable external delivery, set
 `MONITOR_NOTIFIER=webhook` and `MONITOR_WEBHOOK_URL` on the backend. In Kind, supply these
-through the backend auth Secret. In Compose, supply them in the Compose environment.
+through the backend auth Secret.
 Use a trusted HTTPS receiver for all organizations on the deployment. It receives
 JSON transition events with the event ID in the `Idempotency-Key` header. Delivery
 uses a five-second deadline and records a failed receipt when the receiver is unavailable.
@@ -232,7 +232,7 @@ Configure named webhooks per organization in the backend's
 {"my-org":{"oncall":"https://alerts.example.com/webhooks/telemetry"}}
 ```
 
-Add the variable to the backend auth Secret for Kind or the Compose environment.
+Add the variable to the Kind backend auth Secret.
 Organization administrators see destination names and can choose a destination or
 use the deployment default. **Send test to saved destination** posts a
 `monitor.test` event and records its result. The app stores the latest 20 test

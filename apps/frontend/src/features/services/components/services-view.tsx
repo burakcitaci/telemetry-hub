@@ -100,8 +100,7 @@ export function ServicesView({
                 columns={columns}
                 data={filteredRows}
                 enableSearch={false}
-                enableRowSelection={false}
-                enableColumnVisibility={false}
+                label="Services"
                 enablePagination
                 pageSize={20}
               />

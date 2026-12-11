@@ -73,64 +73,6 @@ export function FeaturePanelHeader({
   );
 }
 
-/* FeatureSidebar was consolidated into AppFilterSidebar. */
-/* export function FeatureSidebar({
-  title,
-  children,
-  open = true,
-  onOpenChange,
-  mobileOpen = false,
-  onMobileOpenChange,
-}: SidebarProps) {
-  useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 1024px)");
-    const closeOnDesktop = () => {
-      if (desktop.matches && mobileOpen) onMobileOpenChange?.(false);
-    };
-    closeOnDesktop();
-    desktop.addEventListener("change", closeOnDesktop);
-    return () => desktop.removeEventListener("change", closeOnDesktop);
-  }, [mobileOpen, onMobileOpenChange]);
-  return (
-    <>
-      <Sheet open={mobileOpen} onOpenChange={onMobileOpenChange}>
-        <SheetContent
-          side="left"
-          onCloseAutoFocus={(event) => {
-            if (window.matchMedia("(min-width: 1024px)").matches) return;
-            const trigger = document.querySelector<HTMLButtonElement>(
-              "[data-feature-filter-toggle]",
-            );
-            if (trigger) {
-              event.preventDefault();
-              trigger.focus();
-            }
-          }}
-          className="flex w-[min(20rem,calc(100vw-2rem))] flex-col border-r border-border dark:border-[#242936] bg-background p-0 lg:hidden"
-        >
-          <SheetHeader className="border-b border-border p-4">
-            <SheetTitle>{title}</SheetTitle>
-            <SheetDescription className="sr-only">
-              Filter and configure this feature.
-            </SheetDescription>
-          </SheetHeader>
-          <div className="min-h-0 flex-1 overflow-auto p-3">
-            {mobileOpen && children}
-          </div>
-        </SheetContent>
-      </Sheet>
-      <aside
-        aria-label={title}
-        className={cn(
-          "hidden min-h-0 px-2 shrink-0 flex-col bg-card lg:flex w-64"
-        )}
-      >
-        <div className="min-h-0 flex-1 overflow-auto">{children}</div>
-      </aside>
-    </>
-  );
-} */
-
 export function FeatureLoading() {
   return (
     <div role="status" aria-label="Loading data" className="space-y-3 p-4">
@@ -152,10 +94,11 @@ export function FeatureEmptyState({ children }: { children: ReactNode }) {
 
 export function FeatureSearch({
   className,
+  containerClassName,
   ...props
-}: ComponentProps<typeof Input>) {
+}: ComponentProps<typeof Input> & { containerClassName?: string }) {
   return (
-    <div className="relative">
+    <div className={cn("relative min-w-0", containerClassName)}>
       <Search
         className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
         aria-hidden="true"

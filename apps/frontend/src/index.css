@@ -4,69 +4,72 @@
 
 @layer base {
   :root {
-    /* Layout */
+    color-scheme: light;
     --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-
-    /* Components */
+    --foreground: 240 6% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: var(--foreground);
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-
-    /* Colors */
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
+    --popover-foreground: var(--foreground);
+    --primary: 240 6% 10%;
+    --primary-foreground: 0 0% 98%;
     --brand: 271 81% 56%;
     --brand-foreground: 0 0% 100%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222.2 84% 4.9%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 72.2% 50.6%;
-    --destructive-foreground: 210 40% 98%;
-    --success: 142 72% 29%;
+    --secondary: var(--muted);
+    --secondary-foreground: var(--foreground);
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 40%;
+    --accent: var(--muted);
+    --accent-foreground: var(--foreground);
+    --destructive: 0 72% 44%;
+    --destructive-foreground: 0 0% 98%;
+    --success: 142 72% 26%;
     --success-foreground: 0 0% 100%;
-    --warning: 32 95% 36%;
+    --warning: 32 95% 31%;
     --warning-foreground: 0 0% 100%;
     --chart-1: 221 83% 53%;
     --chart-2: 160 70% 35%;
     --chart-3: 32 95% 44%;
     --chart-4: 270 65% 55%;
     --chart-5: 340 75% 48%;
-
-    /* Borders & Inputs */
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-
-    /* Radius */
+    --border: 240 6% 90%;
+    --input: 240 5% 52%;
+    --ring: 221 83% 48%;
     --radius: 0.5rem;
+    --selected: 240 6% 90%;
+    --information: 221 83% 42%;
+    --hover: var(--muted);
+    --input-surface: var(--background);
+    --disabled: var(--muted);
+    --stale: var(--warning);
+    --unavailable: var(--muted-foreground);
+    --severity-debug: var(--muted-foreground);
+    --severity-info: var(--information);
+    --severity-warning: var(--warning);
+    --severity-error: var(--destructive);
+    --overlay: 240 10% 4%;
+    --information-foreground: 0 0% 100%;
+    --control-compact: 1.75rem;
+    --control-small: 2rem;
+    --control: 2.25rem;
+    --control-large: 2.5rem;
+    --table-header: 2.5rem;
+    --table-row: 2.75rem;
+    --table-row-compact: 2rem;
+    --font-size-caption: 0.75rem;
   }
 
   .dark {
-    /* Layout */
-    --background: 220 20% 5.882%;
-    --foreground: 210 40% 98%;
-
-    /* Components */
-    --card: 222 21.739% 9.02%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-
-    /* Colors */
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 84% 4.9%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 72% 65%;
+    color-scheme: dark;
+    --background: 240 10% 4%;
+    --foreground: 0 0% 98%;
+    --card: 240 6% 10%;
+    --popover: 240 5% 15%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 240 6% 10%;
+    --muted: 240 4% 16%;
+    --muted-foreground: 240 5% 70%;
+    --destructive: 0 72% 68%;
     --destructive-foreground: 222.2 84% 4.9%;
     --success: 142 69% 58%;
     --success-foreground: 222.2 84% 4.9%;
@@ -77,11 +80,12 @@
     --chart-3: 43 96% 64%;
     --chart-4: 270 80% 75%;
     --chart-5: 340 85% 68%;
-
-    /* Borders & Inputs */
-    --border: 223.333 20% 17.647%;
-    --input: 223.333 20% 17.647%;
-    --ring: 224.3 76.3% 94.1%;
+    --border: 240 4% 16%;
+    --input: 240 4% 45%;
+    --ring: 217 91% 72%;
+    --selected: 240 4% 26%;
+    --information: 217 91% 74%;
+    --information-foreground: 240 10% 4%;
   }
 }
 
@@ -91,6 +95,7 @@
   }
 
   body {
+    @apply type-body;
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
     font-family:
@@ -107,138 +112,59 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Smooth scrolling */
-  html {
-    scroll-behavior: smooth;
-  }
-
   /* Better focus visibility */
   *:focus-visible {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
 
-  /* Fix select dropdown text visibility in light mode */
-  [role='option'] {
-    color: hsl(var(--popover-foreground));
-  }
-
-  /* Ensure selected item is visible */
-  [role='option'][data-state='checked'] {
-    background-color: hsl(var(--accent));
-    color: hsl(var(--accent-foreground));
-  }
-
-  /* Fix select trigger text */
-  button[role='combobox'] {
-    color: hsl(var(--foreground));
-  }
-}
-
-/* Additional component-specific fixes */
-@layer components {
-  /* Select component fixes - More specific selectors for Edge */
-  [data-radix-select-viewport] {
-    background-color: hsl(var(--popover)) !important;
-  }
-
-  [data-radix-select-item] {
-    color: hsl(var(--popover-foreground)) !important;
-  }
-
-  [data-radix-select-item][data-highlighted] {
-    background-color: hsl(var(--accent)) !important;
-    color: hsl(var(--accent-foreground)) !important;
-  }
-
-  [data-radix-select-item][data-state='checked'] {
-    background-color: hsl(var(--accent)) !important;
-    color: hsl(var(--accent-foreground)) !important;
-    font-weight: 500;
-  }
-
-  /* Force select trigger text color in light mode */
-  button[role='combobox'] span {
-    color: hsl(var(--foreground)) !important;
-  }
-
-  /* Additional Edge-specific fixes */
-  [data-radix-select-content] {
-    background-color: hsl(var(--popover)) !important;
-    color: hsl(var(--popover-foreground)) !important;
-  }
-
-  /* Ensure dropdown content is visible */
-  [data-radix-popper-content-wrapper] {
-    z-index: 50;
-  }
-
-  /* Fix SelectValue component specifically */
-  [data-radix-select-value] {
-    color: hsl(var(--foreground)) !important;
-  }
-
-  /* Table improvements */
-  table {
-    border-collapse: separate;
-    border-spacing: 0;
-  }
-
-  /* Scrollbar styling */
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: hsl(var(--muted));
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: hsl(var(--muted-foreground) / 0.3);
-    border-radius: 4px;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground) / 0.5);
-  }
-
-  .dark ::-webkit-scrollbar-track {
-    background: hsl(var(--background));
-  }
-
-  .dark ::-webkit-scrollbar-thumb {
-    background: hsl(var(--muted));
-  }
-
-  .dark ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground) / 0.3);
+  [data-slot='table-scroll'] {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.6) transparent;
   }
 }
 
 :root {
-  --sidebar: hsl(0 0% 98%);
-  --sidebar-foreground: hsl(240 5.3% 26.1%);
-  --sidebar-primary: hsl(240 5.9% 10%);
-  --sidebar-primary-foreground: hsl(0 0% 98%);
-  --sidebar-accent: hsl(240 4.8% 95.9%);
-  --sidebar-accent-foreground: hsl(240 5.9% 10%);
-  --sidebar-border: hsl(220 13% 91%);
-  --sidebar-ring: hsl(217.2 91.2% 59.8%);
+  --sidebar: hsl(var(--background));
+  --sidebar-foreground: hsl(var(--muted-foreground));
+  --sidebar-primary: hsl(var(--primary));
+  --sidebar-primary-foreground: hsl(var(--primary-foreground));
+  --sidebar-accent: hsl(var(--selected));
+  --sidebar-accent-foreground: hsl(var(--foreground));
+  --sidebar-border: hsl(var(--border));
+  --sidebar-ring: hsl(var(--ring));
 }
 
-.dark {
-  --sidebar: hsl(var(--background));
-  --sidebar-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-primary: hsl(224.3 76.3% 48%);
-  --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-accent: hsl(240 3.7% 15.9%);
-  --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-border: hsl(var(--border));
-  --sidebar-ring: hsl(217.2 91.2% 59.8%);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @theme inline {
+  --spacing-control-compact: var(--control-compact);
+  --spacing-control-small: var(--control-small);
+  --spacing-control: var(--control);
+  --spacing-control-large: var(--control-large);
+  --spacing-table-header: var(--table-header);
+  --spacing-table-row: var(--table-row);
+  --spacing-table-row-compact: var(--table-row-compact);
+  --color-hover: hsl(var(--hover));
+  --color-input-surface: hsl(var(--input-surface));
+  --color-disabled: hsl(var(--disabled));
+  --color-stale: hsl(var(--stale));
+  --color-unavailable: hsl(var(--unavailable));
+  --color-severity-debug: hsl(var(--severity-debug));
+  --color-severity-info: hsl(var(--severity-info));
+  --color-severity-warning: hsl(var(--severity-warning));
+  --color-severity-error: hsl(var(--severity-error));
+  --color-information: hsl(var(--information));
+  --color-information-foreground: hsl(var(--information-foreground));
+  --color-overlay: hsl(var(--overlay));
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
   --color-card: hsl(var(--card));
@@ -281,4 +207,77 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@utility type-page-title {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 600;
+}
+
+@utility type-section-title {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+}
+
+@utility type-card-title {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+}
+
+@utility type-body {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+}
+
+@utility type-table-header {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+
+@utility type-table-cell {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+}
+
+@utility type-button-label {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+
+@utility type-form-label {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+
+@utility type-secondary {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+}
+
+@utility type-caption {
+  font-size: var(--font-size-caption);
+  line-height: 1rem;
+  font-weight: 400;
+}
+
+@utility type-badge {
+  font-size: var(--font-size-caption);
+  line-height: 1rem;
+  font-weight: 500;
+}
+
+@utility type-technical {
+  font-size: var(--font-size-caption);
+  line-height: 1.25rem;
+  font-weight: 400;
+  font-family: var(--font-mono);
 }

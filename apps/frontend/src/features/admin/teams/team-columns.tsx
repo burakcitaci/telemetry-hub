@@ -50,6 +50,7 @@ export function teamColumns({
     },
     {
       id: 'members',
+      meta: { align: 'right' },
       size: 100,
       header: t('admin.members'),
       cell: ({ row }) =>

@@ -1,3 +1,4 @@
+import { chartAxis, chartGrid, chartTooltipStyle } from '@/shared/lib/chart-theme';
 import { useState } from 'react';
 import {
   Activity,
@@ -103,7 +104,7 @@ function ServiceDetailPage() {
               </Link>
             </Button>
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-semibold tracking-tight">{serviceName}</h1>
+              <h1 className="type-page-title tracking-tight">{serviceName}</h1>
               <span className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground">
                 {currentMetadata.type}
               </span>
@@ -226,32 +227,21 @@ function ServiceDetailPage() {
                     margin={{ top: 10, right: 6, left: 0, bottom: 0 }}
                   >
                     <CartesianGrid
-                      strokeDasharray="3 3"
-                      vertical={false}
-                      stroke="hsl(var(--border))"
-                      opacity={0.5}
+                      {...chartGrid}
                     />
                     <XAxis
                       dataKey="name"
-                      fontSize={11}
-                      tickLine={false}
-                      axisLine={false}
+                      {...chartAxis}
                       dy={10}
                     />
                     <YAxis
-                      fontSize={11}
                       unit="ms"
-                      tickLine={false}
-                      axisLine={false}
+                      {...chartAxis}
                     // Increased width to prevent overlap
                     />
                     <Tooltip
-                      cursor={{ fill: 'hsl(var(--muted)/0.5)' }}
-                      contentStyle={{
-                        borderRadius: '8px',
-                        border: '1px solid hsl(var(--border))',
-                        fontSize: '12px'
-                      }}
+                      cursor={{ fill: 'hsl(var(--muted) / 0.5)' }}
+                      contentStyle={chartTooltipStyle}
                       formatter={(value) => [
                         `${Number(value).toFixed(2)}ms`,
                         'Duration',
@@ -259,14 +249,14 @@ function ServiceDetailPage() {
                     />
                     <Bar
                       dataKey="value"
-                      fill="hsl(var(--primary))"
+                      fill="hsl(var(--chart-1))"
                       radius={[4, 4, 0, 0]}
                       maxBarSize={60}
                     />
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>
-              <p className="px-6 pb-4 text-[11px] text-muted-foreground">
+              <p className="px-6 pb-4 text-xs text-muted-foreground">
                 Trace results are limited to the batch currently returned by the trace API.
               </p>
             </Card>
@@ -422,7 +412,7 @@ function MetadataField({
 }) {
   return (
     <div className="space-y-1">
-      <p className="text-[11px] uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 font-medium">
+      <p className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 font-medium">
         {icon} {label}
       </p>
       <div className="text-sm font-medium text-foreground truncate">

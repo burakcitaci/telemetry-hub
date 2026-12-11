@@ -1,16 +1,14 @@
 import { LayoutList, ExternalLink, GitBranch } from 'lucide-react';
 import type { ColumnDef } from '@tanstack/react-table';
+import { Badge } from '@/components/ui/badge';
 import { Link, useLocation } from 'react-router-dom';
-import { DataTableColumnHeader } from '@/shared/components/data-table';
 import { ServiceRow } from '@/features/services/model';
 import { useAuth } from '@/features/auth/auth-context';
 
 export const columns: ColumnDef<ServiceRow>[] = [
   {
     accessorKey: 'Type',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="TYPE" />
-    ),
+    header: 'Type',
     cell: ({ row }) => (
       <div className="flex items-center gap-2">
         <div className="h-4 w-4 rounded-sm bg-primary/10 flex items-center justify-center">
@@ -22,9 +20,7 @@ export const columns: ColumnDef<ServiceRow>[] = [
   },
   {
     accessorKey: 'ServiceName',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="SERVICE" />
-    ),
+    header: 'Service',
     cell: ({ row }) => (
       <div className="flex items-center gap-2">
         <ServiceDetailLink serviceName={row.original.ServiceName} />
@@ -34,9 +30,7 @@ export const columns: ColumnDef<ServiceRow>[] = [
   },
   {
     accessorKey: 'Team',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="TEAM" />
-    ),
+    header: 'Team',
     cell: ({ row }) => (
       <span className="text-sm text-muted-foreground">
         {row.original.Team || '—'}
@@ -45,20 +39,14 @@ export const columns: ColumnDef<ServiceRow>[] = [
   },
   {
     accessorKey: 'Repo',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="REPO" />
-    ),
+    header: 'Repo',
     cell: () => <GitBranch className="h-4 w-4 text-muted-foreground" />,
   },
   {
     accessorKey: 'MetadataSource',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="METADATA SOURCE" />
-    ),
+    header: 'Metadata source',
     cell: ({ row }) => (
-      <span className="text-xs font-medium text-primary bg-primary/10 px-2 py-0.5 rounded">
-        {row.original.MetadataSource}
-      </span>
+      <Badge variant="secondary">{row.original.MetadataSource}</Badge>
     ),
   },
 ];

@@ -16,7 +16,7 @@ export function MonitorConditionSummary({ monitor }: { monitor: MonitorView }) {
       <span className="min-w-0 break-words">{monitor.type === 'log' ? displayLogQuery(monitor.query, monitor.logAttribute) : monitor.query}</span>
     </div>
     <dl className="mt-3 grid grid-cols-2 gap-x-5 gap-y-2 text-xs sm:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]">
-      {fields.map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-[11px] text-muted-foreground">{label}</dt><dd className="mt-0.5 break-words font-medium">{value}</dd></div>)}
+      {fields.map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-0.5 break-words font-medium">{value}</dd></div>)}
     </dl>
   </section>;
 }

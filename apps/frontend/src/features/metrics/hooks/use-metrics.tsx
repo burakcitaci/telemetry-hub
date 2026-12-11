@@ -1,3 +1,4 @@
+import { chartSeriesColor } from '@/shared/lib/chart-theme';
 import { useMetricColumns } from './use-metric-columns';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -12,7 +13,6 @@ import {
 import {
   DEFAULT_LIMIT,
   SIDEBAR_STORAGE_KEY,
-  colorFor,
   FACET_DEFS,
   ApiMetric,
   RawRecord,
@@ -242,7 +242,6 @@ export function useMetrics() {
   const allSeries: Series[] = useMemo(() => {
     const groups = groupByFacets(filteredRecords as any, facets, groupBy);
     const out: Series[] = [];
-    let idx = 0;
     for (const [id, { label, records: rows }] of groups) {
       const ordered = [...rows].sort(
         (a: any, b: any) =>
@@ -252,7 +251,7 @@ export function useMetrics() {
       out.push({
         id,
         label,
-        color: colorFor(idx++),
+        color: chartSeriesColor(id),
         unit: metricUnit,
         data: ordered.map((r: any) => {
           const iso = toIso(r.timeUnix);

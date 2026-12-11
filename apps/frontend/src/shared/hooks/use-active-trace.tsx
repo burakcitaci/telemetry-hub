@@ -1,7 +1,6 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, Fragment, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { investigationScope } from '../lib/investigation-link';
-import { TraceDetailSheet } from '@/features/traces/components/trace-detail-sheet';
 
 interface ActiveTraceContextValue {
   activeTraceId: string | null;
@@ -11,7 +10,17 @@ interface ActiveTraceContextValue {
 const ActiveTraceContext = createContext<ActiveTraceContextValue | null>(null);
 const validId = (id: string) => /^[a-f0-9]{32}$/i.test(id) && !/^0{32}$/.test(id);
 
-export function ActiveTraceProvider({ children }: { children: ReactNode }) {
+interface TraceDetailProps {
+  investigationSearch: string;
+  traceId: string;
+  onClose: () => void;
+  onCloseFocus: () => void;
+}
+
+export function ActiveTraceProvider({ children, renderDetail }: {
+  children: ReactNode;
+  renderDetail: (props: TraceDetailProps) => ReactNode;
+}) {
   const opener = useRef<HTMLElement | null>(null);
   const [params, setParams] = useSearchParams();
   const linkedId = params.get('trace') ?? '';
@@ -40,9 +49,16 @@ export function ActiveTraceProvider({ children }: { children: ReactNode }) {
   return (
     <ActiveTraceContext.Provider value={{ activeTraceId, openTrace, closeTrace }}>
       {children}
-      {selection && <TraceDetailSheet key={selection.search + ':' + selection.traceId}
-        investigationSearch={selection.search} traceId={selection.traceId} isOpen onClose={closeTrace}
-        onCloseFocus={() => opener.current?.focus()} />}
+      {selection && (
+        <Fragment key={selection.search + ':' + selection.traceId}>
+          {renderDetail({
+            investigationSearch: selection.search,
+            traceId: selection.traceId,
+            onClose: closeTrace,
+            onCloseFocus: () => opener.current?.focus(),
+          })}
+        </Fragment>
+      )}
     </ActiveTraceContext.Provider>
   );
 }

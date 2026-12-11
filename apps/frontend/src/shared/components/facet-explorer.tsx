@@ -31,7 +31,7 @@ export function FacetExplorer({
   return (
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 items-center border-b px-3 py-2">
-        <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           {title}
         </span>
       </div>
@@ -105,7 +105,7 @@ const FacetSection: React.FC<{
             <Layers className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             <span className="truncate">{facet.label}</span>
             {selected.length > 0 && (
-              <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
+              <Badge variant="secondary" className="px-1.5 py-0 text-xs">
                 {selected.length}
               </Badge>
             )}
@@ -118,7 +118,7 @@ const FacetSection: React.FC<{
           variant={isGroupedBy ? 'secondary' : 'ghost'}
           size="sm"
           onClick={onToggleGroupBy}
-          className="h-7 shrink-0 px-2 text-[10px] uppercase tracking-wide"
+          className="h-7 shrink-0 px-2 text-xs uppercase tracking-wide"
           title={isGroupedBy ? 'Grouped by this facet' : 'Group series by this facet'}
         >
           group
@@ -156,7 +156,7 @@ const FacetSection: React.FC<{
                     className="flex min-w-0 flex-1 cursor-pointer items-center justify-between text-xs"
                   >
                     <span className="truncate" title={v.value}>{v.value}</span>
-                    <Badge variant="outline" className="ml-2 px-1.5 py-0 text-[10px] shrink-0">
+                    <Badge variant="outline" className="ml-2 px-1.5 py-0 text-xs shrink-0">
                       {v.count}
                     </Badge>
                   </label>

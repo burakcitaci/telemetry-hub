@@ -42,14 +42,14 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background px-4 py-10 text-foreground">
-      <MetricCard className="w-full max-w-sm rounded-sm border border-border bg-card p-6 text-card-foreground shadow-2xl shadow-black/10 dark:shadow-black/30">
+      <MetricCard className="w-full max-w-sm rounded-lg border border-border bg-card p-6 text-card-foreground">
         <div className="mb-6 flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="flex size-9 items-center justify-center rounded-sm bg-brand text-brand-foreground">
               <Activity className="size-4" aria-hidden="true" />
             </span>
             <div>
-              <h1 className="text-sm font-semibold tracking-tight">Telemetry Hub</h1>
+              <h1 className="type-page-title tracking-tight">Telemetry Hub</h1>
               <p className="text-xs text-muted-foreground">{t('auth.title')}</p>
             </div>
           </div>
@@ -135,13 +135,13 @@ function LoginField({
     <div className="space-y-1.5">
       <label
         htmlFor={name}
-        className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground"
+        className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
       >
         {label}
       </label>
       {children}
       {description && (
-        <p id={`${name}-help`} className="text-[11px] leading-4 text-muted-foreground">
+        <p id={`${name}-help`} className="text-xs leading-4 text-muted-foreground">
           {description}
         </p>
       )}

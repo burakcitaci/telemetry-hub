@@ -1,15 +1,17 @@
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { useAuth } from '@/features/auth/auth-context';
+import { createContext, useContext } from 'react';
 import { Button } from '@/components/ui/button';
 import { FilterMultiselect } from './filter-multiselect';
 import { readPlatformFilters } from '@/shared/lib/platform-filters';
 import { useFilterOptions } from '@/shared/hooks/use-filter-options';
 import { filterOptionsSource } from '@/shared/api/filter-options';
 
-const LABEL = 'text-[11px] font-bold uppercase tracking-wider text-muted-foreground';
+const LABEL = 'text-xs font-bold uppercase tracking-wider text-muted-foreground';
+
+export const PlatformFilterScope = createContext<{ tenantSlug: string; teams: string[] }>({ tenantSlug: '', teams: [] });
 
 export function UnifiedFilterSidebar() {
-  const { session } = useAuth();
+  const { tenantSlug, teams } = useContext(PlatformFilterScope);
   const [params, setParams] = useSearchParams();
   const selected = readPlatformFilters(params.toString());
   const { pathname } = useLocation();
@@ -20,7 +22,7 @@ export function UnifiedFilterSidebar() {
   const { options, loading, error, retry } = useFilterOptions(
     source,
     range,
-    `${session?.tenantSlug ?? ''}:${scopeKey}`,
+    `${tenantSlug}:${scopeKey}`,
   );
 
   const choose = (key: string, values: string[]) =>
@@ -54,7 +56,7 @@ export function UnifiedFilterSidebar() {
       <FilterSelect
         label="Team"
         values={selected.team}
-        options={session?.teams ?? []}
+        options={teams}
         onChange={values => choose('team', values)}
       />
       <FilterSelect
@@ -65,25 +67,25 @@ export function UnifiedFilterSidebar() {
       />
 
       {loading && (
-        <p role="status" className="text-[11px] text-muted-foreground">
+        <p role="status" className="text-xs text-muted-foreground">
           Refreshing options for the selected time range…
         </p>
       )}
 
       {!loading && !error && !options.statuses.length && !pathname.includes('/metrics') && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           No statuses found in the selected time range.
         </p>
       )}
 
       {pathname.includes('/metrics') && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Status does not apply to raw OTel metrics. The selection is retained for Logs, Traces and Monitors.
         </p>
       )}
 
       {source === 'monitors' && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Monitor options reflect configurations updated in this range. Historical evaluation states are not recorded yet.
         </p>
       )}
@@ -129,7 +131,7 @@ function FilterSelect({
   return (
     <div className="space-y-1">
       <span className={LABEL}>{label}</span>
-      <FilterMultiselect label={label} values={values} options={options} onChange={onChange} />
+      <FilterMultiselect className="h-control-small w-full" label={label} values={values} options={options} onChange={onChange} />
     </div>
   );
 }

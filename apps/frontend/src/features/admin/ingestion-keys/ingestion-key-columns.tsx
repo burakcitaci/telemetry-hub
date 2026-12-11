@@ -65,7 +65,7 @@ export function ingestionKeyColumns({
             ? 'expired'
             : 'active';
         return (
-          <Badge variant={state === 'active' ? 'success' : 'outline'}>
+          <Badge variant={state === 'active' ? 'info' : 'outline'}>
             {t(`admin.keyStatus.${state}`)}
           </Badge>
         );

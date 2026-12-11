@@ -1,4 +1,4 @@
-import type { ContainerSummary, PodSummary, ResourceUsage } from './model';
+import type { ContainerSummary, PodSummary } from './model';
 
 export function cpuText(value?: number | null) {
   return value == null ? '—' : `${Math.round(value * 1000)} mCPU`;
@@ -6,11 +6,6 @@ export function cpuText(value?: number | null) {
 
 export function memoryText(value?: number | null) {
   return value == null ? '—' : `${(value / 1024 ** 2).toLocaleString(undefined, { maximumFractionDigits: 1 })} MiB`;
-}
-
-export function UsageValues({ usage }: { usage?: ResourceUsage }) {
-  return <><span title="CPU usage in millicores">{cpuText(usage?.cpuCores)}</span>
-    <span title="Memory working set">{memoryText(usage?.memoryBytes)}</span></>;
 }
 
 export function ContainerDetails({ container }: { container: ContainerSummary }) {
@@ -29,15 +24,12 @@ export function ContainerDetails({ container }: { container: ContainerSummary })
   </article>;
 }
 
-export function PodResourceRow({ pod }: { pod: PodSummary }) {
-  return <tbody className="infra-expandable"><tr><td colSpan={5}><details>
-    <summary className="infra-pod-summary"><span className="infra-resource-link" title={pod.name}>{pod.name}</span>
-      <span>{pod.namespace}</span><span>{pod.phase} · {pod.containers.filter(container => container.ready).length}/{pod.containers.length} ready</span>
-      <UsageValues usage={pod.usage} /></summary>
-    <div className="infra-pod-detail"><p>Node: {pod.nodeName ?? 'Unscheduled'} · IP: {pod.podIp ?? '—'} · QoS: {pod.qosClass ?? '—'} · {pod.restarts} restarts</p>
-      {pod.createdAt && <p className="infra-muted">Created {new Date(pod.createdAt).toLocaleString()}</p>}
-      {pod.containers.map(container => <ContainerDetails key={container.name} container={container} />)}
-    </div></details></td></tr></tbody>;
+export function PodDetails({ pod }: { pod: PodSummary }) {
+  return <div className="infra-pod-detail">
+    <p>Node: {pod.nodeName ?? 'Unscheduled'} · IP: {pod.podIp ?? '—'} · QoS: {pod.qosClass ?? '—'} · {pod.restarts} restarts</p>
+    {pod.createdAt && <p className="infra-muted">Created {new Date(pod.createdAt).toLocaleString()}</p>}
+    {pod.containers.map(container => <ContainerDetails key={container.name} container={container} />)}
+  </div>;
 }
 
 function observedSum(values: Array<number | null | undefined>) {
@@ -56,13 +48,11 @@ export function imageUsage(pods: PodSummary[]) {
     memoryBytes: observedSum(rows.map(row => row.container.usage?.memoryBytes)) }));
 }
 
-export function ImageResourceRows({ pods }: { pods: PodSummary[] }) {
-  return <tbody>{imageUsage(pods).map(image => <tr key={image.image}><td colSpan={5}><details>
-    <summary className="infra-pod-summary"><span className="infra-resource-link" title={image.image}>{image.image}</span>
-      <span>{image.podCount} pods</span><span>{image.rows.length} containers</span>
-      <span>{cpuText(image.cpuCores)}</span><span>{memoryText(image.memoryBytes)}</span></summary>
-    <div className="infra-pod-detail"><p className="infra-muted">Combined usage of containers running this image. An incomplete sample is shown as —.</p>
-      {image.rows.map(({ pod, container }) => <div key={`${pod.id}/${container.name}`}>
-        <p>{pod.namespace}/{pod.name}</p><ContainerDetails container={container} /></div>)}
-    </div></details></td></tr>)}</tbody>;
+export function ImageDetails({ image }: { image: ReturnType<typeof imageUsage>[number] }) {
+  return <div className="infra-pod-detail">
+    <p className="infra-muted">Combined usage of containers running this image. An incomplete sample is shown as —.</p>
+    {image.rows.map(({ pod, container }) => <div key={pod.id + '/' + container.name}>
+      <p>{pod.namespace}/{pod.name}</p><ContainerDetails container={container} />
+    </div>)}
+  </div>;
 }

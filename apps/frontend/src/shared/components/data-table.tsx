@@ -1,38 +1,36 @@
-import * as React from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import {
-  ColumnDef,
-  ColumnFiltersState,
-  PaginationState,
-  SortingState,
-  VisibilityState,
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
-  Column,
+  type Column,
+  type ColumnDef,
+  type RowData,
+  type RowSelectionState,
+  type SortingState,
+  type VisibilityState,
 } from '@tanstack/react-table';
-import { ArrowUpDown, ChevronDown, MoreHorizontal } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronDown,
+  MoreHorizontal,
+} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   Table,
   TableBody,
@@ -42,339 +40,334 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
-import {
-  DataTableCards,
-  DataTableSortMenu,
-  columnLabel,
-  type CompactTableColumns,
-} from './data-table-compact';
+import { DataTableToolbar } from './data-table-toolbar';
+import { DataTablePagination, type CursorPagination } from './data-table-pagination';
 
-const MIN_TABULAR_WIDTH = 520;
+declare module '@tanstack/react-table' {
+  // TanStack requires these exact type parameters when extending ColumnMeta.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  interface ColumnMeta<TData extends RowData, TValue> {
+    label?: string;
+    align?: 'right';
+  }
+}
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
+  label?: string;
+  density?: 'standard' | 'compact';
   searchPlaceholder?: string;
-  enableRowSelection?: boolean;
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
+  enableSearch?: boolean;
   enableColumnVisibility?: boolean;
   enablePagination?: boolean;
-  enableSearch?: boolean;
+  enableRowSelection?: boolean;
   pageSize?: number;
-  searchValue?: string;
+  cursor?: CursorPagination;
   serverOrdered?: boolean;
-  emptyMessage?: React.ReactNode;
-  onSearchChange?: (value: string) => void;
+  manualFiltering?: boolean;
+  stickyHeader?: boolean;
+  loading?: boolean;
+  emptyMessage?: ReactNode;
+  filters?: ReactNode;
+  getRowId?: (row: TData) => string;
   onRowClick?: (row: TData) => void;
-  density?: 'default' | 'telemetry';
-  compactRows?: CompactTableColumns;
+  renderDetail?: (row: TData) => ReactNode;
+  rowLabel?: (row: TData) => string;
+  selectionActions?: (rows: TData[]) => ReactNode;
 }
 
 export function DataTable<TData, TValue>({
   columns,
   data,
-  searchPlaceholder = 'Filter...',
-  enableRowSelection = false,
+  label,
+  density = 'standard',
+  searchPlaceholder,
+  searchValue,
+  onSearchChange,
+  enableSearch = true,
   enableColumnVisibility = true,
   enablePagination = true,
-  enableSearch = true,
+  enableRowSelection = false,
   pageSize = 20,
-  searchValue,
+  cursor,
   serverOrdered = false,
-  emptyMessage = 'No results.',
-  onSearchChange,
+  manualFiltering = serverOrdered,
+  stickyHeader = false,
+  loading = false,
+  emptyMessage,
+  filters,
+  getRowId,
   onRowClick,
-  density = 'default',
-  compactRows,
+  renderDetail,
+  rowLabel,
+  selectionActions,
 }: DataTableProps<TData, TValue>) {
-  const containerRef = React.useRef<HTMLDivElement>(null);
-  const [availableWidth, setAvailableWidth] = React.useState<number>();
-  const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
-  const [rowSelection, setRowSelection] = React.useState({});
-  const [internalGlobalFilter, setInternalGlobalFilter] = React.useState('');
-  const globalFilter = searchValue ?? internalGlobalFilter;
-  const [pagination, setPagination] = React.useState<PaginationState>({
-    pageIndex: 0,
-    pageSize,
-  });
-  const hasCompactLayout = compactRows !== undefined && !onRowClick;
-
-  React.useEffect(() => {
-    setPagination({
-      pageIndex: 0,
-      pageSize,
-    });
-  }, [pageSize]);
-
-  React.useLayoutEffect(() => {
-    const container = containerRef.current;
-    if (!hasCompactLayout || !container) return;
-    setAvailableWidth(container.clientWidth);
-    const observer = new ResizeObserver(() => setAvailableWidth(container.clientWidth));
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [hasCompactLayout]);
-
+  const { t } = useTranslation();
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const [search, setSearch] = useState('');
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize });
+  const globalFilter = searchValue ?? search;
+  const setFilter = onSearchChange ?? setSearch;
+  const numberedPagination = enablePagination && !cursor;
   const table = useReactTable({
     data,
     columns,
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
+    getRowId,
+    autoResetPageIndex: false,
     getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: enablePagination ? getPaginationRowModel() : undefined,
+    getPaginationRowModel: numberedPagination ? getPaginationRowModel() : undefined,
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    onSortingChange: (updater) => {
+      setSorting(updater);
+      table.firstPage();
+    },
+    onPaginationChange: setPagination,
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
-    onPaginationChange: setPagination,
-    onGlobalFilterChange: (value) => {
-      const nextValue = typeof value === 'function' ? value(globalFilter) : value;
-      if (onSearchChange) onSearchChange(nextValue);
-      else setInternalGlobalFilter(nextValue);
-    },
     enableRowSelection,
+    enableMultiSort: false,
     globalFilterFn: 'includesString',
-    manualFiltering: serverOrdered,
+    manualFiltering,
     enableSorting: !serverOrdered,
-    state: {
-      sorting,
-      columnFilters,
-      columnVisibility,
-      rowSelection,
-      globalFilter,
-      pagination,
-    },
+    state: { sorting, columnVisibility, rowSelection, globalFilter, pagination },
   });
 
-  const showCards =
-    hasCompactLayout &&
-    availableWidth !== undefined &&
-    availableWidth < Math.max(MIN_TABULAR_WIDTH, table.getTotalSize() + 2);
+  useEffect(() => {
+    setPagination({ pageIndex: 0, pageSize });
+  }, [pageSize]);
+
+  useEffect(() => {
+    table.firstPage();
+  }, [globalFilter, table]);
+
+  // Background snapshots can replace the rows without changing the current page.
+  const lastPage = Math.max(0, table.getPageCount() - 1);
+  useEffect(() => {
+    if (numberedPagination && !loading && pagination.pageIndex > lastPage) {
+      table.setPageIndex(lastPage);
+    }
+  }, [lastPage, loading, numberedPagination, pagination.pageIndex, table]);
+
+  const visibleColumns = table.getVisibleLeafColumns();
+  const rows = table.getRowModel().rows;
+  const hasRowAction = !!(renderDetail || onRowClick);
+  const columnCount = Math.max(
+    visibleColumns.length + Number(hasRowAction) + Number(enableRowSelection),
+    1,
+  );
+  const selectedRows = enableRowSelection ? table.getFilteredSelectedRowModel().rows : [];
 
   return (
     <div
-      ref={containerRef}
-      className={cn(
-        'w-full min-w-0 max-w-full',
-        density === 'telemetry' && 'text-xs tracking-tight',
-      )}
+      data-slot="data-table"
+      data-density={density}
+      className="group/table min-w-0 space-y-3"
+      aria-busy={loading}
     >
-      {(enableSearch || showCards) && (
-        <div className="flex min-w-0 flex-wrap items-center gap-2 px-0 py-2 empty:hidden">
-          {enableSearch && (
-            <Input
-              aria-label={searchPlaceholder}
-              placeholder={searchPlaceholder}
-              maxLength={serverOrdered ? 255 : undefined}
-              value={globalFilter ?? ''}
-              onChange={(event) => {
-                const value = event.target.value;
-                if (onSearchChange) onSearchChange(value);
-                else setInternalGlobalFilter(value);
-              }}
-              className={cn(
-                'min-w-0 flex-1 basis-40 max-w-sm rounded-md border-input focus-visible:ring-ring',
-                showCards && 'h-10 max-w-none basis-52',
+      <DataTableToolbar
+        table={table}
+        search={
+          enableSearch
+            ? {
+                label: searchPlaceholder ?? t('table.search'),
+                value: globalFilter,
+                onChange: setFilter,
+                maxLength: serverOrdered ? 255 : undefined,
+              }
+            : undefined
+        }
+        filters={filters}
+        showView={enableColumnVisibility}
+      />
+      <Table
+        aria-label={label ?? t('table.results')}
+        style={{
+          minWidth: table.getTotalSize() + 40 * (Number(hasRowAction) + Number(enableRowSelection)),
+        }}
+        className="table-fixed"
+        scrollClassName={stickyHeader ? 'max-h-[min(70dvh,48rem)] overflow-auto' : undefined}
+      >
+        <colgroup>
+          {enableRowSelection && <col className="w-10" />}
+          {hasRowAction && <col className="w-10" />}
+          {visibleColumns.map((column) => (
+            <col key={column.id} style={{ width: column.getSize() }} />
+          ))}
+        </colgroup>
+        <TableHeader className={stickyHeader ? 'sticky top-0 z-10' : undefined}>
+          {table.getHeaderGroups().map((group, index) => (
+            <TableRow key={group.id} className="hover:bg-card">
+              {index === 0 && enableRowSelection && (
+                <TableHead scope="col" rowSpan={table.getHeaderGroups().length} className="px-2">
+                  <Checkbox
+                    ref={(input) => {
+                      if (input) input.indeterminate = table.getIsSomePageRowsSelected();
+                    }}
+                    aria-label={t('table.selectPage')}
+                    checked={table.getIsAllPageRowsSelected()}
+                    onChange={table.getToggleAllPageRowsSelectedHandler()}
+                    disabled={!rows.length}
+                  />
+                </TableHead>
               )}
-            />
-          )}
-
-          {showCards && <DataTableSortMenu table={table} />}
-          {enableColumnVisibility && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className={cn('ml-auto', showCards && 'h-10')}
-                >
-                  Columns <ChevronDown />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {table
-                  .getAllColumns()
-                  .filter((column) => column.getCanHide())
-                  .map((column) => {
-                    return (
-                      <DropdownMenuCheckboxItem
-                        key={column.id}
-                        className="capitalize"
-                        checked={column.getIsVisible()}
-                        onCheckedChange={(value: boolean) => column.toggleVisibility(!!value)}
-                      >
-                        {compactRows ? columnLabel(column) : column.id}
-                      </DropdownMenuCheckboxItem>
-                    );
-                  })}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
-      )}
-      {showCards ? (
-        <DataTableCards
-          rows={table.getRowModel().rows}
-          columns={compactRows}
-          emptyMessage={emptyMessage}
-        />
-      ) : (
-        <div className="w-full min-w-0 max-w-full overflow-hidden rounded-md border border-border">
-          <Table
-            style={{ minWidth: table.getTotalSize() }}
-            className={cn('table-fixed', density === 'telemetry' && 'text-xs tracking-tight')}
-          >
-            <colgroup>
-              {table.getVisibleLeafColumns().map((column) => (
-                <col key={column.id} style={{ width: column.getSize() }} />
-              ))}
-            </colgroup>
-            <TableHeader>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id} className="h-8">
-                  {headerGroup.headers.map((header) => {
-                    const sort = header.column.getIsSorted();
-                    const definition = header.column.columnDef.header;
-                    const content =
-                      compactRows &&
-                      typeof definition === 'string' &&
-                      header.column.getCanSort() ? (
-                        <DataTableColumnHeader column={header.column} title={definition} />
+              {index === 0 && hasRowAction && (
+                <TableHead scope="col" rowSpan={table.getHeaderGroups().length} className="px-0">
+                  <span className="sr-only">{t('table.details')}</span>
+                </TableHead>
+              )}
+              {group.headers.map((header) => {
+                const { column } = header;
+                const definition = column.columnDef.header;
+                const sort = column.getIsSorted();
+                const align = column.columnDef.meta?.align;
+                return (
+                  <TableHead
+                    key={header.id}
+                    scope={header.colSpan > 1 ? 'colgroup' : 'col'}
+                    colSpan={header.colSpan}
+                    aria-sort={sort ? (sort === 'asc' ? 'ascending' : 'descending') : undefined}
+                    className={cn(
+                      'whitespace-nowrap',
+                      align === 'right' && 'text-right tabular-nums',
+                    )}
+                  >
+                    {!header.isPlaceholder &&
+                      (typeof definition === 'string' ? (
+                        <DataTableColumnHeader column={column} title={definition} />
                       ) : (
                         flexRender(definition, header.getContext())
-                      );
-                    return (
-                      <TableHead
-                        key={header.id}
-                        colSpan={header.colSpan}
-                        aria-sort={sort ? (sort === 'asc' ? 'ascending' : 'descending') : undefined}
-                        className="min-w-0 whitespace-nowrap px-2 py-0"
+                      ))}
+                  </TableHead>
+                );
+              })}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => {
+            const isExpanded = !!expanded[row.id];
+            const actionLabel = t(isExpanded ? 'table.hideDetails' : 'table.openDetails');
+            const Icon = renderDetail ? ChevronDown : ArrowRight;
+            return (
+              <Fragment key={row.id}>
+                <TableRow
+                  data-slot="data-table-row"
+                  data-state={row.getIsSelected() ? 'selected' : undefined}
+                  className={onRowClick ? 'cursor-pointer' : undefined}
+                  onClick={
+                    onRowClick
+                      ? (event) => {
+                          const target = event.target as Element;
+                          if (
+                            event.currentTarget.contains(target) &&
+                            !target.closest(
+                              'a,button,input,select,textarea,label,summary,[role="button"],[role="checkbox"],[contenteditable]',
+                            )
+                          ) {
+                            onRowClick(row.original);
+                          }
+                        }
+                      : undefined
+                  }
+                >
+                  {enableRowSelection && (
+                    <TableCell className="px-2">
+                      <Checkbox
+                        aria-label={t('table.selectRow', {
+                          row: rowLabel?.(row.original) ?? row.index + 1,
+                        })}
+                        checked={row.getIsSelected()}
+                        onChange={row.getToggleSelectedHandler()}
+                      />
+                    </TableCell>
+                  )}
+                  {hasRowAction && (
+                    <TableCell className="px-0 text-center">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-compact"
+                        data-slot="data-table-open-row"
+                        title={actionLabel}
+                        aria-label={
+                          rowLabel ? actionLabel + ' · ' + rowLabel(row.original) : actionLabel
+                        }
+                        aria-expanded={renderDetail ? isExpanded : undefined}
+                        onClick={() =>
+                          renderDetail
+                            ? setExpanded((previous) => ({
+                                ...previous,
+                                [row.id]: !previous[row.id],
+                              }))
+                            : onRowClick?.(row.original)
+                        }
                       >
-                        {!header.isPlaceholder && content}
-                      </TableHead>
-                    );
-                  })}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody>
-              {table.getRowModel().rows?.length ? (
-                table.getRowModel().rows.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    data-state={row.getIsSelected() && 'selected'}
-                    tabIndex={onRowClick ? 0 : undefined}
-                    role={onRowClick ? 'button' : undefined}
-                    className={cn(
-                      'border-b border-border/40',
-                      density === 'telemetry' && 'odd:bg-muted/40',
-                      onRowClick &&
-                        'cursor-pointer hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-                    )}
-                    onClick={(event) => {
-                      const action = (event.target as Element).closest(
-                        'a,button,input,select,textarea,label,[role="button"],[role="checkbox"],[contenteditable="true"]',
-                      );
-                      if (action && action !== event.currentTarget) return;
-                      onRowClick?.(row.original);
-                    }}
-                    onKeyDown={(event) => {
-                      if (!onRowClick || (event.key !== 'Enter' && event.key !== ' ')) return;
-                      const action = (event.target as Element).closest(
-                        'a,button,input,select,textarea,label,[role="button"],[role="checkbox"],[contenteditable="true"]',
-                      );
-                      if (action && action !== event.currentTarget) return;
-                      event.preventDefault();
-                      if (!event.repeat) onRowClick(row.original);
-                    }}
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id} className="px-2 py-1">
-                        <div className="min-w-0 max-w-full overflow-hidden">
+                        <Icon
+                          className={renderDetail && isExpanded ? 'rotate-180' : undefined}
+                          aria-hidden="true"
+                        />
+                      </Button>
+                    </TableCell>
+                  )}
+                  {row.getVisibleCells().map((cell) => {
+                    const raw = cell.getValue();
+                    const align = cell.column.columnDef.meta?.align;
+                    return (
+                      <TableCell
+                        key={cell.id}
+                        className={align === 'right' ? 'text-right tabular-nums' : undefined}
+                      >
+                        <div
+                          className="min-w-0 truncate"
+                          title={typeof raw === 'string' ? raw : undefined}
+                        >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </div>
                       </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : emptyMessage != null ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={Math.max(table.getVisibleLeafColumns().length, 1)}
-                    className="h-24 text-center"
-                  >
-                    {emptyMessage}
-                  </TableCell>
+                    );
+                  })}
                 </TableRow>
-              ) : null}
-            </TableBody>
-          </Table>
-        </div>
-      )}
-      {enablePagination && (
-        <div className="flex flex-wrap items-center justify-end gap-2 py-4">
-          {enableRowSelection && (
-            <div className="mr-auto text-sm text-muted-foreground">
-              {table.getFilteredSelectedRowModel().rows.length} of{' '}
-              {table.getFilteredRowModel().rows.length} row(s) selected.
-            </div>
+                {renderDetail && isExpanded && (
+                  <TableRow className="bg-muted/40 hover:bg-muted/40">
+                    <TableCell colSpan={columnCount} className="px-4 py-3">
+                      {renderDetail(row.original)}
+                    </TableCell>
+                  </TableRow>
+                )}
+              </Fragment>
+            );
+          })}
+          {!rows.length && (loading || emptyMessage !== null) && (
+            <TableRow className="hover:bg-card">
+              <TableCell colSpan={columnCount} className="h-24 text-center text-muted-foreground">
+                <div role="status">
+                  {loading ? t('table.loading') : (emptyMessage ?? t('table.empty'))}
+                </div>
+              </TableCell>
+            </TableRow>
           )}
-          <div className={cn('flex flex-wrap items-center gap-2', showCards && 'w-full')}>
-            <span className="text-sm text-muted-foreground">Rows</span>
-            <Select
-              value={pagination.pageSize.toString()}
-              onValueChange={(value) => {
-                const newPageSize = parseInt(value);
-                table.setPageSize(newPageSize);
-              }}
-            >
-              <SelectTrigger
-                aria-label="Rows per page"
-                className={cn('h-8 w-[70px]', showCards && 'h-10')}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent side="top">
-                {[5, 10, 20, 30, 40, 50].map((size) => (
-                  <SelectItem key={size} value={size.toString()}>
-                    {size}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <span className="whitespace-nowrap text-sm text-muted-foreground">
-              Page {pagination.pageIndex + 1} of {Math.max(table.getPageCount(), 1)}
-            </span>
-            <div className={cn('flex flex-wrap gap-2', showCards && 'w-full')}>
-              <Button
-                variant="outline"
-                size="sm"
-                className={showCards ? 'min-h-10 flex-1' : undefined}
-                onClick={() => table.previousPage()}
-                disabled={!table.getCanPreviousPage()}
-              >
-                Previous
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className={showCards ? 'min-h-10 flex-1' : undefined}
-                onClick={() => table.nextPage()}
-                disabled={!table.getCanNextPage()}
-              >
-                Next
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+        </TableBody>
+      </Table>
+      {selectedRows.length > 0 && selectionActions?.(selectedRows.map((row) => row.original))}
+      <DataTablePagination
+        table={table}
+        numbered={numberedPagination}
+        cursor={cursor}
+        selectedCount={enableRowSelection ? selectedRows.length : undefined}
+        loading={loading}
+      />
     </div>
   );
 }
 
-// Column header component for sortable columns
-export function DataTableColumnHeader<TData, TValue>({
+function DataTableColumnHeader<TData, TValue>({
   column,
   title,
   className,
@@ -384,50 +377,69 @@ export function DataTableColumnHeader<TData, TValue>({
   className?: string;
 }) {
   if (!column.getCanSort()) {
-    return <div className={cn('flex h-8 items-center text-left', className)}>{title}</div>;
+    return (
+      <span className={cn('block truncate', className)} title={title}>
+        {title}
+      </span>
+    );
   }
-
+  const sort = column.getIsSorted();
+  const Icon = sort === 'asc' ? ArrowUp : sort === 'desc' ? ArrowDown : ArrowUpDown;
   return (
     <Button
+      type="button"
       variant="ghost"
-      onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+      size="compact"
+      onClick={column.getToggleSortingHandler()}
       className={cn(
-        'h-8 w-full min-w-0 justify-start whitespace-nowrap rounded-none px-0 py-1 text-left text-xs font-semibold',
+        'max-w-full min-w-0 gap-1 px-1 focus-visible:ring-inset focus-visible:ring-offset-0',
         className,
       )}
+      title={title}
     >
       <span className="min-w-0 truncate">{title}</span>
-      <ArrowUpDown className="ml-1.5 h-3.5 w-3.5 shrink-0" />
+      <Icon aria-hidden="true" />
     </Button>
   );
 }
 
-// Row actions dropdown
 export function DataTableRowActions<TData>({
   row,
   actions,
+  label,
 }: {
   row: TData;
   actions: Array<{
     label: string;
     onClick: (row: TData) => void;
     icon?: React.ComponentType<{ className?: string }>;
+    destructive?: boolean;
   }>;
+  label?: string;
 }) {
+  const { t } = useTranslation();
+  const menuLabel = label ?? t('table.rowActions');
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-8 w-8 p-0">
-          <span className="sr-only">Open menu</span>
-          <MoreHorizontal className="h-4 w-4" />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-compact"
+          aria-label={menuLabel}
+          title={menuLabel}
+        >
+          <MoreHorizontal aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        {actions.map((action, index) => (
-          <DropdownMenuItem key={index} onClick={() => action.onClick(row)}>
-            {action.icon && <action.icon className="mr-2 h-4 w-4" />}
+        {actions.map((action) => (
+          <DropdownMenuItem
+            key={action.label}
+            onSelect={() => action.onClick(row)}
+            className={action.destructive ? 'text-destructive focus:text-destructive' : undefined}
+          >
+            {action.icon && <action.icon className="size-4" />}
             {action.label}
           </DropdownMenuItem>
         ))}

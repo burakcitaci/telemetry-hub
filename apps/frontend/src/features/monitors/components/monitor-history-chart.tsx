@@ -1,3 +1,4 @@
+import { chartAxis, chartGrid, chartTooltipStyle } from '@/shared/lib/chart-theme';
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { MonitorSeries } from '../model';
 import { historyInRange } from '../history-range';
@@ -17,24 +18,24 @@ export function MonitorHistoryChart({ series, range, bucketMs, compact = false }
     <div className={`relative w-full text-xs ${compact ? 'h-44 sm:h-48' : 'h-56'}`} role="img" aria-label={`Evaluated value${series.unit ? ` in ${series.unit}` : ''} over evaluation time. Gaps indicate missing data.`}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={compact ? { top: 4, right: 4, bottom: 0, left: 0 } : { top: 10, right: 12, bottom: 8, left: 4 }}>
-          <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 3" />
+          <CartesianGrid {...chartGrid} />
           <XAxis dataKey="t" type="number" domain={range ? [range.from, range.to] : ['dataMin', 'dataMax']} allowDataOverflow tickFormatter={time} minTickGap={48} height={compact ? 22 : 30} tickMargin={compact ? 4 : 8}
-            tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12, fontFamily: 'inherit' }} tickLine={false} axisLine={false} />
+            {...chartAxis} />
           <YAxis width={compact ? 'auto' : 64} tickMargin={compact ? 4 : 8} tickFormatter={number} domain={['auto', 'auto']}
-            tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12, fontFamily: 'inherit' }} tickLine={false} axisLine={false} />
+            {...chartAxis} />
           <Tooltip labelFormatter={value => new Date(Number(value)).toLocaleString()}
             formatter={value => [value == null ? 'No data' : `${number(Number(value))}${series.unit ? ` ${series.unit}` : ''}`, 'Evaluated value']}
-            contentStyle={{ background: 'hsl(var(--background))', border: '1px solid hsl(var(--border))', borderRadius: 6, fontSize: 12, boxShadow: 'none' }} />
+            contentStyle={chartTooltipStyle} />
           <ReferenceLine y={series.threshold} ifOverflow="extendDomain" stroke="hsl(var(--destructive))" strokeDasharray="5 4" />
           {series.warnThreshold !== undefined && <ReferenceLine y={series.warnThreshold} ifOverflow="extendDomain" stroke="hsl(var(--warning))" strokeDasharray="5 4" />}
-          <Line dataKey="value" type="linear" stroke="hsl(var(--primary))" strokeWidth={2} connectNulls={false}
-            dot={{ r: 2, fill: 'hsl(var(--primary))', strokeWidth: 0 }} activeDot={{ r: 4 }} isAnimationActive={false} />
+          <Line dataKey="value" type="linear" stroke="hsl(var(--chart-1))" strokeWidth={2} connectNulls={false}
+            dot={{ r: 2, fill: 'hsl(var(--chart-1))', strokeWidth: 0 }} activeDot={{ r: 4 }} isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>
       {!data.some(point => point.value !== null) && <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">No evaluated data in this range</p>}
     </div>
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-      <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-primary" />Evaluated value</span>
+      <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-chart-1" />Evaluated value</span>
       <span className="flex items-center gap-2"><span className="w-5 border-t border-dashed border-destructive" />Critical: {number(series.threshold)} {series.unit}</span>
       {series.warnThreshold !== undefined && <span className="flex items-center gap-2"><span className="w-5 border-t border-dashed border-warning" />Warning: {number(series.warnThreshold)} {series.unit}</span>}
     </div>

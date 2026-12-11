@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { InfrastructureDashboard } from "../src/features/infrastructure/infrastructure-dashboard";
-import { ContainerDetails, PodResourceRow, imageUsage } from '../src/features/infrastructure/resource-usage';
+import { ContainerDetails, PodDetails, imageUsage } from '../src/features/infrastructure/resource-usage';
 import {
   countHosts,
   metricValue,
@@ -63,7 +63,7 @@ test("dashboard inherits the global theme without a local dark override", () => 
         <InfrastructureDashboard snapshot={snapshot} />
       </div>,
     );
-    assert.match(html, /<section class="infrastructure-dashboard"/);
+    assert.match(html, /class="[^"]*infrastructure-dashboard"/);
     assert.doesNotMatch(html, /class="dark infrastructure-dashboard"/);
   }
   const css = readFileSync(
@@ -112,7 +112,7 @@ test("dashboard renders a 70/30 resource-first layout without the host map", () 
   assert.match(html, /Workloads/);
   assert.match(html, /Pods/);
   assert.match(html, /Services/);
-  assert.match(html, /<summary class="infra-resource-link">api<\/summary>/);
+  assert.match(html, /aria-label="[^"]+ · api"/);
   assert.match(html, /aria-valuenow="45"/);
   assert.match(html, /Memory/);
   assert.match(html, /Disk/);
@@ -155,7 +155,7 @@ test('pod/container details show measured units, images, configured limits and h
   const container = { ...snapshot.pods[0].containers[0], usage, requests: { cpuCores: .1, memoryBytes: null },
     limits: { cpuCores: null, memoryBytes: 256 * 1024 ** 2 } };
   const pod = { ...snapshot.pods[0], usage, containers: [container] };
-  const html = renderToStaticMarkup(<table><PodResourceRow pod={pod} /></table>);
+  const html = renderToStaticMarkup(<PodDetails pod={pod} />);
   assert.match(html, /250 mCPU/); assert.match(html, /64 MiB/); assert.match(html, /api:v1/);
   assert.match(renderToStaticMarkup(<ContainerDetails container={container} />), /256 MiB/);
   assert.equal(imageUsage([pod])[0].cpuCores, .25);
