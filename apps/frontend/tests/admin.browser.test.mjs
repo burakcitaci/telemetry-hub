@@ -180,85 +180,67 @@ test(
   },
 );
 
-const keyDialog = "document.querySelector('[role=dialog]')";
-const keyInput = 'document.querySelector(\'[aria-label="Generated ingestion key"]\')';
-
 test(
-  'Ingestion keys use a two-field form and can be copied and revoked',
+  'Ingestion keys opens application setup and keeps the table focused on existing keys',
   { timeout: 60000 },
   async () => {
     const browser = await browserFixture();
+    const connect = `document.querySelector('main header a[href*="/connect"]')`;
+    const toolbar = "document.querySelector('[data-slot=data-table-toolbar]')";
     try {
-      await browser.navigate('/org/demo/admin/ingestion-keys');
-      await browser.wait(
-        `Boolean(${button('Generate key')}) && !${button('Generate key')}.disabled`,
-      );
+      await browser.navigate('/org/demo/admin/ingestion-keys?case=multiple-teams&teamId=operations');
+      await browser.viewport(320, 640);
+      await browser.wait(`${connect}?.textContent.trim() === 'Connect an application'`);
+      assert.equal(await browser.evaluate(`Boolean(${button('Generate key')})`), false);
       assert.equal(
         await browser.evaluate("Boolean(document.querySelector('main select[name=keyOwner]'))"),
         false,
       );
-      await browser.evaluate(`${button('Generate key')}.click()`);
-      await browser.wait(`Boolean(${keyDialog}?.querySelector('input[name=name]'))`);
+      await browser.evaluate(`${connect}.click()`);
+      await browser.wait("location.pathname === '/org/demo/connect'");
+      await browser.wait("document.querySelector('select[name=team]')?.value === 'operations'");
+
+      await browser.evaluate(`document.querySelector('input[name=service]').value = 'worker';
+        document.querySelector('main form').requestSubmit()`);
+      await browser.wait(
+        "document.querySelector('main pre')?.textContent.includes('OTEL_SERVICE_NAME=worker')",
+      );
+      const request = await browser.evaluate(
+        "window.__requests.find(request => request.url === '/admin/ingestion-keys' && request.method === 'post')",
+      );
+      assert.deepEqual(JSON.parse(request.body), {
+        name: 'worker',
+        teamId: 'operations',
+        env: 'local',
+        expiresInDays: 30,
+      });
+      await browser.evaluate(`Object.defineProperty(navigator, 'clipboard', { configurable: true,
+        value: { writeText: async value => { window.__copiedSettings = value; } } });
+        ${button('Copy OpenTelemetry settings')}.click();`);
+      await browser.wait("document.body.innerText.includes('Settings copied.')");
+      assert.match(await browser.evaluate('window.__copiedSettings'), /x-api-key=fixture_generated/);
+
+      await browser.evaluate('history.back()');
+      await browser.wait(`${rows}?.textContent.includes('worker')`);
+      assert.equal(await browser.evaluate(fitsViewport), true);
       assert.deepEqual(
         await browser.evaluate(
-          `[...${keyDialog}.querySelectorAll('input, select')].map(field => field.name)`,
+          `[...${toolbar}.querySelectorAll('input, button, select')].map(control =>
+            control.placeholder || control.textContent.trim())`,
         ),
-        ['name', 'expiresInDays'],
+        ['Search ingestion keys…', 'Sort'],
       );
-      assert.equal(
-        await browser.evaluate(`${keyDialog}.querySelector('[name=expiresInDays]').value`),
-        '30',
-      );
-      await browser.evaluate(`(() => {
-      const form = ${keyDialog}.querySelector('form');
-      form.elements.name.value = 'orders-production';
-      form.querySelector('button[type=submit]').click();
-    })()`);
-      await browser.wait(`${keyInput}?.value.includes('fixture_generated') && !${keyDialog}`);
       assert.deepEqual(
         await browser.evaluate(
           "[...document.querySelectorAll('main th')].map(heading => heading.textContent.trim())",
         ),
         ['Name', 'Expires', 'Status', 'Actions'],
       );
-      assert.match(
-        await browser.evaluate("document.querySelector('main tbody').textContent"),
-        /orders-production.*\(30 days left\).*Active/,
-      );
-      const request = await browser.evaluate(
-        "window.__requests.find(request => request.url === '/admin/ingestion-keys' && request.method === 'post')",
-      );
-      assert.deepEqual(JSON.parse(request.body), {
-        name: 'orders-production',
-        teamId: 'platform',
-        expiresInDays: 30,
-      });
-
-      await browser.evaluate(`Object.defineProperty(navigator, 'clipboard', { configurable: true,
-      value: { writeText: async value => { window.__copiedKey = value; } } });
-      ${button('Copy key')}.click();`);
-      await browser.wait("document.body.innerText.includes('Key copied.')");
-      assert.equal(
-        await browser.evaluate('window.__copiedKey'),
-        await browser.evaluate(`${keyInput}.value`),
-      );
-      await browser.evaluate(`navigator.clipboard.writeText = async () => { throw new Error('Fixture clipboard denied'); };
-      ${button('Copy key')}.click();`);
-      await browser.wait("document.body.innerText.includes('Copy failed.')");
-
-      await browser.evaluate('document.querySelector(\'main a[href="/org/demo/admin"]\').click()');
-      await browser.wait("document.querySelector('main h1')?.textContent === 'Administration'");
-      assert.equal(await browser.evaluate(`Boolean(${keyInput})`), false);
-      await browser.evaluate(
-        'document.querySelector(\'main nav a[href$="/ingestion-keys"]\').click()',
-      );
-      await browser.wait(`Boolean(${keyInput})`);
-      await browser.evaluate(`${button('Done')}.click()`);
-      assert.equal(await browser.evaluate(`Boolean(${keyInput})`), false);
+      assert.match(await browser.evaluate(`${rows}.textContent`), /worker.*\(30 days left\).*Active/);
 
       await browser.evaluate(`${button('Revoke')}.click()`);
       await browser.wait(
-        "document.querySelector('[role=alertdialog]')?.textContent.includes('orders-production for Platform')",
+        "document.querySelector('[role=alertdialog]')?.textContent.includes('worker for Operations')",
       );
       assert.equal(
         await browser.evaluate("window.__requests.some(request => request.method === 'delete')"),
@@ -267,50 +249,8 @@ test(
       await browser.evaluate(
         `${button('Confirm', "document.querySelector('[role=alertdialog]')")}.click()`,
       );
-      await browser.wait("document.querySelector('main tbody')?.textContent.includes('Revoked')");
+      await browser.wait(`${rows}?.textContent.includes('Revoked')`);
       assert.equal(await browser.evaluate(`Boolean(${button('Revoke')})`), false);
-    } finally {
-      await browser.close();
-    }
-  },
-);
-
-test(
-  'With multiple teams, choose the key owner outside the create form',
-  { timeout: 60000 },
-  async () => {
-    const browser = await browserFixture();
-    const owner = "document.querySelector('select[name=keyOwner]')";
-    try {
-      await browser.navigate('/org/demo/admin/ingestion-keys?case=multiple-teams');
-      await browser.viewport(320, 640);
-      await browser.wait(`Boolean(${owner})`);
-      assert.equal(await browser.evaluate(`${button('Generate key')}.disabled`), true);
-      await browser.evaluate(`(() => {
-      const select = ${owner};
-      select.value = 'operations';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    })()`);
-      await browser.wait(`!${button('Generate key')}.disabled`);
-      await browser.evaluate(`${button('Generate key')}.click()`);
-      await browser.wait(`Boolean(${keyDialog}?.querySelector('input[name=name]'))`);
-      await browser.evaluate(`(() => {
-      const form = ${keyDialog}.querySelector('form');
-      form.elements.name.value = 'worker-api';
-      form.elements.expiresInDays.value = '90';
-      form.querySelector('button[type=submit]').click();
-    })()`);
-      await browser.wait(`${keyInput}?.value.includes('fixture_generated') && !${keyDialog}`);
-      await browser.wait(`${rows}?.textContent.includes('worker-api')`);
-      assert.equal(await browser.evaluate(fitsViewport), true);
-      const request = await browser.evaluate(
-        "window.__requests.find(request => request.url === '/admin/ingestion-keys' && request.method === 'post')",
-      );
-      assert.deepEqual(JSON.parse(request.body), {
-        name: 'worker-api',
-        teamId: 'operations',
-        expiresInDays: 90,
-      });
     } finally {
       await browser.close();
     }

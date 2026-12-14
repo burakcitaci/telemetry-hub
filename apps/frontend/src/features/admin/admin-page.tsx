@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/features/auth/auth-context';
@@ -27,7 +27,6 @@ export default function AdminPage() {
 function AdminRoutes({ tenant }: { tenant: string }) {
   const { t } = useTranslation();
   const location = useLocation();
-  const [createdKey, setCreatedKey] = useState('');
   const basePath = `/org/${tenant}/admin`;
   const search = platformFilterSearch(location.search);
   const overview = location.pathname.replace(/\/$/, '') === basePath;
@@ -58,12 +57,7 @@ function AdminRoutes({ tenant }: { tenant: string }) {
               <Route path="teams/:teamId" element={<TeamOverview />} />
               <Route path="teams/:teamId/notifications" element={<TeamNotificationsPage />} />
               <Route path="maintenance" element={<MaintenancePage />} />
-              <Route
-                path="ingestion-keys"
-                element={
-                  <IngestionKeysPage createdKey={createdKey} setCreatedKey={setCreatedKey} />
-                }
-              />
+              <Route path="ingestion-keys" element={<IngestionKeysPage />} />
               <Route path="*" element={<Navigate to={{ pathname: basePath, search }} replace />} />
             </Routes>
           </Suspense>

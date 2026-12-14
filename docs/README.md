@@ -15,6 +15,7 @@ Start with the root README that matches your language:
 
 - [Technical architecture (English)](./architecture/README.md)
 - [Frontend design system](./DESIGN_SYSTEM.md)
+- [Reusable frontend design and implementation guidelines](./FRONTEND_DESIGN_GUIDELINES.md)
 - [Technische Architektur (Deutsch)](./architecture/README.de.md)
 - [Run the backend locally](./backend-dev-startup.md)
 - [Kubernetes infrastructure status API](./infrastructure-status.md)

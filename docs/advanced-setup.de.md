@@ -225,7 +225,7 @@ manuellen Zugangs- und OTLP-Schritte verwenden.
 
 ### Zugang provisionieren
 
-Empfohlen: Als Organisationsadministrator anmelden, **Administration → Ingestion-Keys** öffnen, Team und Gültigkeit wählen und den Key erzeugen sowie sofort kopieren. Der Klartext wird nur einmal angezeigt; gespeichert wird ausschließlich sein SHA-256-Hash. Diesen Klartext an das externe Backend übergeben und bei OTLP-HTTP-Anfragen als `X-API-Key` senden. Nicht mehr benötigte Keys lassen sich in derselben Tabelle widerrufen.
+Als Organisationsadministrator anmelden und **Administration → Ingestion-Keys → Anwendung verbinden** öffnen. Servicenamen und Umgebung eingeben, das zuständige Team wählen und **Key erzeugen** auswählen. Der Key gilt 30 Tage für die gewählte Umgebung. Die OpenTelemetry-Einstellungen vor dem Verlassen der Seite kopieren. Der angezeigte `x-api-key`-Wert ist nur während der Einrichtung verfügbar, und die Plattform speichert ausschließlich seinen SHA-256-Hash. Den Wert bei OTLP-HTTP-Anfragen als `X-API-Key` senden. Nicht mehr benötigte Keys lassen sich in der Ingestion-Keys-Tabelle widerrufen.
 
 **Kein proprietäres SDK erforderlich:** Anwendungen verwenden ihr OpenTelemetry-SDK oder eine passende Auto-Instrumentierung. Die Plattform benötigt keine sprachspezifischen Controller für Go, Python oder .NET.
 

@@ -221,7 +221,7 @@ Kind.
 
 ### Provision access
 
-Recommended: sign in as an organization administrator, open **Administration → Ingestion Keys**, select the owning team and expiry, then generate and immediately copy the key. The plaintext is shown once; only its SHA-256 digest is stored. Pass that plaintext to the external backend and send it as `X-API-Key` on OTLP HTTP requests. Revoke the key from the same table when it is no longer needed.
+Sign in as an organization administrator and open **Administration → Ingestion Keys → Connect an application**. Enter the service name and environment, select the owning team, and select **Generate key**. The setup creates a 30-day key for that environment. Copy the OpenTelemetry settings before leaving the page. The displayed `x-api-key` value is available only during setup, and the platform stores only its SHA-256 digest. Send the value as `X-API-Key` on OTLP HTTP requests and revoke the key from the Ingestion Keys table when it is no longer needed.
 
 **No proprietary SDK is required.** Use your language's OpenTelemetry SDK or appropriate automatic instrumentation. No language-specific ingestion controller is needed for Go, Python, or .NET.
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -86,12 +86,17 @@ function ConnectionSnippet({ connection, secret }: { connection: Connection; sec
 export default function ConnectApplicationPage() {
   const { t } = useTranslation();
   const { session } = useAuth();
+  const [params] = useSearchParams();
   const [connection, setConnection] = useState<Connection | null>(null);
   const [secret, setSecret] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const base = '/org/' + session?.tenantSlug;
   if (session?.role !== 'admin') return <Navigate replace to={base + '/metrics'} />;
+  const selectedTeam = params.get('teamId');
+  const defaultTeam = selectedTeam && session.teams.includes(selectedTeam)
+    ? selectedTeam
+    : session.teamId ?? session.teams[0] ?? '';
 
   return (
     <PageLayout>
@@ -121,7 +126,7 @@ export default function ConnectApplicationPage() {
           <label className="block space-y-1 type-form-label">{t('connect.environment')}
             <Input name="env" required maxLength={64} pattern="[A-Za-z0-9][A-Za-z0-9_.-]*" defaultValue="local" /></label>
           <label className="block space-y-1 type-form-label">{t('connect.team')}
-            <select name="team" required defaultValue={session.teamId ?? session.teams[0] ?? ''}
+            <select name="team" required defaultValue={defaultTeam}
               className="block h-control w-full rounded-md border border-input bg-input-surface px-2">
               <option value="" disabled>{t('connect.team')}</option>
               {session.teams.map(team => <option key={team}>{team}</option>)}
