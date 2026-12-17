@@ -35,9 +35,11 @@ test("FE-B1: Enter/Space opens log, trace and monitor details without nested dou
     await browser.key("Enter");
     await browser.wait("window.__requests.some(request => request.url === '/monitors/monitor-a/mute')");
     assert.equal(await browser.evaluate("Boolean(document.querySelector('[role=dialog]'))"), false);
+    await browser.navigate("/org/demo/monitors");
+    await browser.wait(`Boolean(${menuButton})`);
     await browser.evaluate(`window.confirm = () => false; ${menuButton}.focus()`);
     await browser.key("Enter");
-    await browser.wait("Boolean(document.querySelector('[role=menuitem]'))");
+    await browser.wait("document.activeElement?.getAttribute('role') === 'menuitem'");
     await browser.key("End");
     await browser.wait("document.activeElement?.textContent.trim() === 'Delete'");
     await browser.key("Enter");
